@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+Pair with the next Crows PDF Importer release for Miasma Effects table imports.
+
+- **Miasma Effects text is no longer bundled.** Effect rolls read the Miasma Effects table imported from your Rules Book. Without it, the card shows the roll total and points to Rules Book p. 28.
 - Armor follows the one-suit rule: only one suit counts toward AD, and only from backpack slots. Wearing a suit takes off any other; a second suit you pick up arrives stowed. Worlds where several suits were marked Worn count the one in the lowest backpack slot.
 - Piercing damage ("P dam") is labelled on roll cards, and its damage dialog starts with armor and temporary AD unchecked.
 - Damage written with dice ("2d6 dam") is no longer applied as a flat number; roll it and enter the total.

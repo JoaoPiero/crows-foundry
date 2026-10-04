@@ -2,7 +2,7 @@
 
 Greetings, Crows and Refs! This is an unofficial Foundry system for **Crows**, MCDM's survival-horror dungeon crawler. It was built to make running the playtest easier, especially all that item management. :)
 
-**Foundry 14 is required.** You'll need your own MCDM Crows playtest packet to import the item, trait, and bestiary compendiums. Those compendiums and the PDF artwork aren't bundled with the system. Sheet labels, some rule reminders, and a few fixed tables are included; this isn't a replacement for the books.
+**Foundry 14 is required.** You'll need your own MCDM Crows playtest packet to import the item, trait, and bestiary compendiums. Those compendiums and the PDF artwork aren't bundled with the system. Sheet labels, short rule reminders, and a few small numeric tables (such as village sale percentages) are included; rulebook tables such as Miasma Effects come from your imported PDFs. This isn't a replacement for the books.
 
 Crows is © MCDM Productions LLC. This project is not affiliated with or endorsed by MCDM.
 

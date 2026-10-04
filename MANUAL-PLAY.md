@@ -70,7 +70,7 @@ Greed stickers change the item's configured bonus and displayed value. Choose th
 
 ## Miasma and cruelty
 
-The Crow sheet has a Mind resistance roll, cruelty controls, an effect-table roll, and a list for saved effects. Available chat controls can add or clear cruelty; rolling the effect table shows a result that can be saved to the sheet. The tier-three option to help another character is resolved manually.
+The Crow sheet has a Mind resistance roll, cruelty controls, an effect-table roll, and a list for saved effects. Available chat controls can add or clear cruelty; rolling the effect table shows a result that can be saved to the sheet. The effect text comes from the **Miasma Effects** table imported from your Rules Book with Crows PDF Importer; without it, the card shows the roll total so you can look it up in the book and record it with **Add Miasma Effect**. The tier-three option to help another character is resolved manually.
 
 Saving an effect records its text. It doesn't apply its bonuses, consume food, destroy an item, change behavior, or turn a Crow into an NPC for you. Likewise, clearing cruelty isn't a complete rest action. Handle effect timing and removal with the Ref.
 

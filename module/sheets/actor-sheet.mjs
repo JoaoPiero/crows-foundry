@@ -14,7 +14,6 @@ import { withPersistentScroll } from "./persistent-scroll.mjs";
 import { EXPERTISES_CONFIG } from "../expertises.mjs";
 export { EXPERTISES_CONFIG } from "../expertises.mjs";
 import { rollMiasmaEffect } from "../miasma.mjs";
-export { MIASMA_EFFECTS_TABLE } from "../miasma.mjs";
 
 export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
   static get defaultOptions() {

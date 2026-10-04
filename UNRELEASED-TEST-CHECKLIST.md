@@ -71,6 +71,7 @@ Use a Ref, an ordinary Player, and a Trusted Player in separate sessions. Give p
 - [ ] Wear one suit of armor in a backpack slot, then pick up or drag in a second suit: it arrives stowed and the AD total counts one suit. Toggle the second suit to Worn: the first is taken off. Move a worn suit to the belt or a hand: it stops counting. Drag another item onto a worn suit's slot: the suit stays in the backpack when there's room.
 - [ ] Open an existing world where a Crow had two suits marked Worn: only the suit in the lower backpack slot shows Worn and counts toward AD.
 - [ ] Roll an NPC stat-block attack with "P dam": the card says Piercing, and its damage dialog opens with armor and temporary AD unchecked. Check an attack whose damage uses dice: the card shows the text without an apply button.
+- [ ] Import the Rules Book with the updated importer, then roll a Miasma effect as a player and as the Ref: the card shows both effects from the imported table, and Add Effect saves them. Remove the table or make the Ref Tables compendium unreadable to players: the card shows only the total and a pointer to Rules Book p. 28.
 
 ## 7. Release preparation and final sign-off
 

@@ -1,102 +1,85 @@
-export const MIASMA_EFFECTS_TABLE = [
-  {
-    min: 1, max: 2,
-    title: "Despondent",
-    firstEffect: "You become despondent. You only speak if spoken to first and give one-word responses until you exit the Miasma.",
-    secondEffect: "You have an edge on tests made to sneak or hide."
-  },
-  {
-    min: 3, max: 4,
-    title: "Ravenous and Greedy",
-    firstEffect: "You become ravenous and greedy. You must eat at least 2 rations during a rest to get the benefits of a rest until you are out of the Miasma.",
-    secondEffect: "Your ravenous nature makes you good at finding food. You gain a +2 bonus on tests made related to the forage role."
-  },
-  {
-    min: 5, max: 6,
-    title: "Destructive Rage",
-    firstEffect: "You enter a destructive rage and destroy one mundane item randomly chosen by the Ref from your backpack.",
-    secondEffect: "Destroying something makes you feel good. You regain 3 Stamina or, if your Stamina is full, lose 1 wound."
-  },
-  {
-    min: 7, max: 8,
-    title: "Deceitful",
-    firstEffect: "You become deceitful for the sake of it. You only communicate in lies and try to get away with it until you are out of the Miasma.",
-    secondEffect: "You lie even to yourself. Choose an expertise you do not have. You gain that expertise."
-  },
-  {
-    min: 9, max: 10,
-    title: "Lazy",
-    firstEffect: "You become lazy. You refuse to have any travel role until you are out of the Miasma.",
-    secondEffect: "When you rest, you recover 2 wounds instead of 1."
-  },
-  {
-    min: 11, max: 12,
-    title: "Relish Violence",
-    firstEffect: "You relish violence. In combat, you must keep pursuing and fighting your foes until you can no longer sense them. This effect ends when you no longer have cruelty.",
-    secondEffect: "Your relish in violence gives you a +1 damage bonus on weapon attacks."
-  },
-  {
-    min: 13, max: 999,
-    title: "Full Corruption (NPC)",
-    firstEffect: "All of your other Miasma effects end and all your levels of cruelty disappear. You can't suffer any new Miasma effects and are permanently selfish and cruel. You become an NPC controlled by the Ref.",
-    secondEffect: "Finishing a rest in the Miasma regains the uses of your expertises."
-  }
-];
+import { resolveTravelReference } from "./reference-tables.mjs";
+
+/** Effect text comes from the user's imported Rules Book table; none is bundled. */
+export const MIASMA_TABLE_NAME = "Miasma Effects";
+/** The table's last row ends further Miasma effects, so it isn't recorded as an ongoing effect. */
+export const MIASMA_FINAL_RESULT = 13;
+
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g,
+  char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+/** Imported descriptions are escaped text; reduce them to plain text before re-escaping. */
+const plainText = value => String(value ?? "").replace(/<[^>]*>/g, " ")
+  .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, "&")
+  .replace(/\s+/g, " ").trim();
+
+/** Look up a total on the imported table. Returns null when it's missing or not readable by this user. */
+export async function miasmaTableResult(total, { tables = game.tables?.contents ?? [], packs = game.packs } = {}) {
+  let table;
+  try { table = await resolveTravelReference(MIASMA_TABLE_NAME, tables, packs); }
+  catch (error) { console.warn("Crows | Miasma Effects table unavailable", error); return null; }
+  const result = table?.results?.find(entry => entry.range?.[0] <= total && total <= entry.range?.[1]);
+  if (!result) return null;
+  // Result names are plain text; descriptions are HTML.
+  const firstEffect = String(result.name ?? result.text ?? "").replace(/\s+/g, " ").trim();
+  const secondEffect = plainText(result.description);
+  // The printed table has no titles; the first sentence of the first effect names it on the sheet.
+  const title = /^.*?[.!?](?=\s|$)/.exec(firstEffect)?.[0] ?? firstEffect;
+  return { title, firstEffect, secondEffect };
+}
 
 /** Callable from sheets, chat, or macros without a sheet instance. */
-export async function rollMiasmaEffect(actor) {
-    const cruelty = Number(actor.system.cruelty) || 0;
-    const formula = `1d10 + ${cruelty}`;
-    const roll = new Roll(formula);
-    await roll.evaluate();
+export async function rollMiasmaEffect(actor, options = {}) {
+  const cruelty = Number(actor.system.cruelty) || 0;
+  const roll = new Roll(`1d10 + ${cruelty}`);
+  await roll.evaluate();
+  const total = roll.total;
+  const effect = await miasmaTableResult(total, options);
+  const isFinal = total >= MIASMA_FINAL_RESULT;
 
-    const total = roll.total;
-    let matched = MIASMA_EFFECTS_TABLE.find(entry => total >= entry.min && total <= entry.max);
-    if (!matched) matched = MIASMA_EFFECTS_TABLE[MIASMA_EFFECTS_TABLE.length - 1];
+  const body = effect ? `
+        <div class="miasma-effects-body" style="font-size:0.85rem; line-height:1.45; color:#e2e8f0; display:flex; flex-direction:column; gap:8px;">
+          <div class="effect-box primary-effect" style="background:rgba(0,0,0,0.3); border-left:3px solid #c084fc; padding:6px 10px; border-radius:0 4px 4px 0;">
+            <strong style="color:#e9d5ff;"><i class="fas fa-exclamation-triangle"></i> 1st Effect:</strong>
+            <p style="margin:4px 0 0 0;">${escapeHTML(effect.firstEffect)}</p>
+          </div>
+          <div class="effect-box secondary-effect" style="background:rgba(0,0,0,0.3); border-left:3px solid #38bdf8; padding:6px 10px; border-radius:0 4px 4px 0;">
+            <strong style="color:#bae6fd;"><i class="fas fa-shield-alt"></i> 2nd Effect:</strong>
+            <p style="margin:4px 0 0 0;">${escapeHTML(effect.secondEffect)}</p>
+          </div>
+        </div>
+        ${!isFinal ? `
+          <div class="crows-chat-actions" style="margin-top: 10px;">
+            <button type="button" class="crows-miasma-apply-effect-btn" data-actor-id="${escapeHTML(actor.id)}" data-roll="${total}" data-title="${escapeHTML(effect.title)}" data-first="${encodeURIComponent(effect.firstEffect)}" data-second="${encodeURIComponent(effect.secondEffect)}" style="background: linear-gradient(135deg, #7e22ce, #6b21a8); border: 1px solid #a855f7; color: #f3e8ff; width: 100%; padding: 6px; border-radius: 4px; font-weight: 700; cursor: pointer;">
+              <i class="fas fa-plus-circle"></i> Add Effect to Character Sheet
+            </button>
+          </div>` : ""}` : `
+        <p class="miasma-table-missing" style="font-size:0.85rem; line-height:1.45; color:#e2e8f0; margin:0;">
+          Look up <strong>${total}</strong> on the Miasma Effects table (Rules Book, p. 28) and record it with <em>Add Miasma Effect</em> on the character sheet.
+          Import the Rules Book with Crows PDF Importer to show the result here.
+        </p>`;
 
-    const isFullCorruption = total >= 13;
-
-    const cardHtml = `
+  const cardHtml = `
       <div class="crows-item-card miasma-effect-card" style="background: linear-gradient(135deg, #1e112a 0%, #100a18 100%); border: 1px solid rgba(168, 85, 247, 0.45); border-radius: 6px; padding: 10px 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);">
         <div class="card-header flexrow" style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(168, 85, 247, 0.3); padding-bottom:6px; margin-bottom:8px;">
           <div style="display:flex; align-items:center; gap:8px;">
             <i class="fas fa-skull-crossbones" style="color:#c084fc; font-size:1.2rem;"></i>
             <div>
-              <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:#f3e8ff;">Miasma Effect: ${matched.title}</h3>
+              <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:#f3e8ff;">Miasma Effect${effect ? `: ${escapeHTML(effect.title)}` : ""}</h3>
               <div style="font-size:0.75rem; color:#d8b4fe;">Roll: <strong>${total}</strong> <span style="opacity:0.8;">(1d10 + ${cruelty} Cruelty)</span></div>
             </div>
           </div>
-          <span class="badge" style="background:${isFullCorruption ? '#7f1d1d' : '#581c87'}; color:#f3e8ff; border:1px solid ${isFullCorruption ? '#ef4444' : '#9333ea'};">
-            ${isFullCorruption ? 'CORRUPTED' : 'Miasma Roll'}
+          <span class="badge" style="background:${isFinal ? '#7f1d1d' : '#581c87'}; color:#f3e8ff; border:1px solid ${isFinal ? '#ef4444' : '#9333ea'};">
+            ${isFinal ? 'Final result' : 'Miasma Roll'}
           </span>
         </div>
-        <div class="miasma-effects-body" style="font-size:0.85rem; line-height:1.45; color:#e2e8f0; display:flex; flex-direction:column; gap:8px;">
-          <div class="effect-box primary-effect" style="background:rgba(0,0,0,0.3); border-left:3px solid #c084fc; padding:6px 10px; border-radius:0 4px 4px 0;">
-            <strong style="color:#e9d5ff;"><i class="fas fa-exclamation-triangle"></i> 1st Effect:</strong>
-            <p style="margin:4px 0 0 0;">${matched.firstEffect}</p>
-          </div>
-          <div class="effect-box secondary-effect" style="background:rgba(0,0,0,0.3); border-left:3px solid #38bdf8; padding:6px 10px; border-radius:0 4px 4px 0;">
-            <strong style="color:#bae6fd;"><i class="fas fa-shield-alt"></i> 2nd Effect:</strong>
-            <p style="margin:4px 0 0 0;">${matched.secondEffect}</p>
-          </div>
-        </div>
-        ${!isFullCorruption ? `
-          <div class="crows-chat-actions" style="margin-top: 10px;">
-            <button type="button" class="crows-miasma-apply-effect-btn" data-actor-id="${actor.id}" data-roll="${total}" data-title="${matched.title}" data-first="${encodeURIComponent(matched.firstEffect)}" data-second="${encodeURIComponent(matched.secondEffect)}" style="background: linear-gradient(135deg, #7e22ce, #6b21a8); border: 1px solid #a855f7; color: #f3e8ff; width: 100%; padding: 6px; border-radius: 4px; font-weight: 700; cursor: pointer;">
-              <i class="fas fa-plus-circle"></i> Add Effect to Character Sheet
-            </button>
-          </div>
-        ` : `
-          <div style="margin-top:8px; padding:6px 10px; background:rgba(220,38,38,0.2); border:1px solid #dc2626; border-radius:4px; font-size:0.8rem; color:#fca5a5; text-align:center;">
-            <strong>Critical Soul Corruption:</strong> This Crow becomes an NPC controlled by the Ref!
-          </div>
-        `}
+        ${body}
       </div>
     `;
 
-    await roll.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: actor }),
-      flavor: `${actor.name} rolled on the Miasma Effects table`,
-      content: cardHtml
-    });
+  await roll.toMessage({
+    speaker: ChatMessage.getSpeaker({ actor: actor }),
+    flavor: `${actor.name} rolled on the Miasma Effects table`,
+    content: cardHtml
+  });
+  return { total, effect };
 }
