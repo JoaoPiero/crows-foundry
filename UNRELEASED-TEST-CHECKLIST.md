@@ -27,7 +27,7 @@ Use a Ref, an ordinary Player, and a Trusted Player in separate sessions. Give p
 - [ ] Choose pace, including player votes. Roles appear on Choose roles, not Choose pace. Assign/reassign roles: rows stay sorted by character name. Owners can edit their records; the Ref can override assignments and leave roles vacant.
 - [ ] Apply and reverse each participant's hex, travel EN, and rest EN adjustment. Both their recorded contribution and the overview change once. Direct overview edits remain independent. Changing pace updates untouched defaults while preserving manual totals.
 - [ ] Enter freeform result/outcome text, then revisit later steps. Text remains available and does not automatically change totals. Remove an adjusted traveler: totals remain for the Ref to arbitrate rather than silently reversing a ruling.
-- [ ] Toggle lost status, edit notes, and set a Ref override outside the usual EN range. Overview and later journal preview reflect the saved values without forcing a by-the-book outcome.
+- [ ] Toggle lost status and edit notes. Travel/rest EN can reach 10, but direct edits and role adjustments above 10 are rejected without changing recorded contributions. Hex totals may exceed 10. Overview and journal preview reflect accepted values.
 
 ## 3. Travel: references, checks, and ending a day
 
@@ -67,6 +67,13 @@ Use a Ref, an ordinary Player, and a Trusted Player in separate sessions. Give p
 - [ ] Keep affected sheets open in two clients while updating items/resources. Both refresh to current values without repeated disruptive rerenders or lost input.
 
 ## 6a. Code review fixes (2026-10-03)
+
+- [ ] With an owning player and Ref connected, click Add Effect on the same new Miasma card from both clients, then reload: exactly one effect exists and both cards show Added. In a disposable world, interrupt the write and check that Ref review is required. Older cards ask for a manual sheet check.
+- [ ] Apply expertise on a tier-1 Miasma resistance roll: one use is spent, the tier becomes 2, and Gain Cruelty disappears. Top-tier, doom, and resolved-roll restrictions still apply.
+- [ ] End a dungeon turn: the reminder lists Weakened, Blessed, Vulnerable, and knocked-out NPCs waking. Set a 19 gc item's Greed bonus to 10%: the bonus is 1 gc, total 20 gc.
+- [ ] Use names containing angle brackets, quotes, and ampersands for actors, armor, and traits. Damage dialogs/previews/cards, loot announcements, trait cards, and backpack cards show the names as text; rich trait descriptions retain formatting.
+- [ ] Send a player travel vote/role request while the Ref has loot enabled: travel works without an unknown-loot-action console error.
+- [ ] With the updated importer, extract the Characters Book without inventory cards, and a packet with one unreadable PDF: successful entries can be reviewed/imported; unavailable creator publishing has an explanation and existing creator content is retained. Invalid Foundry documents still prevent import.
 
 - [ ] Wear one suit of armor in a backpack slot, then pick up or drag in a second suit: it arrives stowed and the AD total counts one suit. Toggle the second suit to Worn: the first is taken off. Move a worn suit to the belt or a hand: it stops counting. Drag another item onto a worn suit's slot: the suit stays in the backpack when there's room.
 - [ ] Open an existing world where a Crow had two suits marked Worn: only the suit in the lower backpack slot shows Worn and counts toward AD.

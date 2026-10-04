@@ -2,6 +2,8 @@
 
 Review of `fvtt-crows-system` v0.2.3 and `fvtt-crows-pdf-importer` v0.1.2 against the Playtest 2 Rules, Characters, and Ref books. Baselines: system 224/224 Node tests passing; importer 51/51 Node tests passing, with zero recorded differences in the saved character and card comparisons. Check items off as they are fixed; add the fixing commit or PR beside each. Importer findings are in their own section at the end; paths there are relative to the importer repo.
 
+Follow-up validation (system f114ee2, importer 536a4ea): 244/244 system and 55/55 importer Node tests pass; release-tooling tests pass (6 system, 4 importer). The eight follow-up fixes below reference their implementation commits. Live Foundry multiplayer/UI checks remain listed in `UNRELEASED-TEST-CHECKLIST.md`.
+
 ## High priority
 
 - [x] **Miasma Effects table text is bundled verbatim.** *Fixed in 1d39ec4 (importer 3fad6a6): `miasma.mjs` reads the imported table, with a total-only fallback; table lookup moved to `module/reference-tables.mjs`.* `module/miasma.mjs` (`MIASMA_EFFECTS_TABLE`) copies the Rules Book table word for word. It's the only verbatim rulebook text in the system, it conflicts with shipping content-free, and it will drift when the packet changes. Move the table into importer-provided content (for example, a RollTable). Keep a content-free fallback that only shows the roll total and asks the Ref to consult the book. Update the README sentence about "a few fixed tables" to match. **Cross-repo:** the table is in the Rules Book, which the importer doesn't read yet (see importer item I1).
@@ -11,16 +13,16 @@ Review of `fvtt-crows-system` v0.2.3 and `fvtt-crows-pdf-importer` v0.1.2 agains
 
 ## Rules accuracy
 
-- [ ] **End-of-turn checklist only mentions Weakened** (`module/apps/dungeon-timer.mjs:423`). Blessed and Vulnerable also end at the end of a DT, and knocked-out NPCs wake up then.
-- [ ] **Expertise is blocked on the Miasma resistance roll** (`module/chat-state.mjs:41`, `state.kind !== "miasma"`). The rules allow expertise on any RR (Endurance is named for Mind RRs); resting in the Miasma only prevents regaining uses. If the block was deliberate, document why.
-- [ ] **Travel EN can exceed 10** through `overview` and `role-adjust` (`module/travel-state.mjs:192`, `:211`). The rules cap EN at 10; the `en` action already enforces this.
-- [ ] **Greed bonus rounds to nearest** (`module/documents.mjs:468`, `Math.round`). The rules say always round down.
+- [x] **End-of-turn checklist only mentions Weakened** *Fixed in f114ee2: The reminder now includes Blessed, Vulnerable, and waking knocked-out NPCs.* (`module/apps/dungeon-timer.mjs:423`). Blessed and Vulnerable also end at the end of a DT, and knocked-out NPCs wake up then.
+- [x] **Expertise is blocked on the Miasma resistance roll** *Fixed in 26d3fe9: Miasma resistance offers coordinated expertise spending and updates the resulting tier/actions.* (`module/chat-state.mjs:41`, `state.kind !== "miasma"`). The rules allow expertise on any RR (Endurance is named for Mind RRs); resting in the Miasma only prevents regaining uses. If the block was deliberate, document why.
+- [x] **Travel EN can exceed 10** *Fixed in f114ee2: Overview and role adjustments now reject travel/rest EN above 10, without capping hexes.* through `overview` and `role-adjust` (`module/travel-state.mjs:192`, `:211`). The rules cap EN at 10; the `en` action already enforces this.
+- [x] **Greed bonus rounds to nearest** *Fixed in f114ee2: Greed gold bonuses use floor rounding.* (`module/documents.mjs:468`, `Math.round`). The rules say always round down.
 
 ## Bugs and robustness
 
 - [ ] **"Mark Defeated" probably throws.** Replacing `CONFIG.statusEffects` (`crows.mjs:141`) drops the core `dead` status, which the combat tracker's defeated toggle uses via `CONFIG.specialStatusEffects.DEFEATED`. Unverified on v14; confirm in Foundry. Fix by appending to the core list or including `dead` (and consider `invisible`/`blind`).
-- [ ] **Miasma "Add Effect to Character Sheet" can be applied twice.** The button is still emitted by `rollMiasmaEffect` (`module/miasma.mjs:85`) but handled by the uncoordinated legacy handler (`crows.mjs:289`). Its disabled state only lives in the DOM, so a reload or another client re-enables it. Move it into the `CrowsChatActions` tracked-state model like gain/clear.
-- [ ] **Loot socket handler doesn't ignore travel packets** (`module/loot.mjs:65`). Every player travel request logs "unknown loot action" on the GM's console.
+- [x] **Miasma "Add Effect to Character Sheet" can be applied twice.** *Fixed in 26d3fe9: New cards persist a coordinated action claim and support Ref reconciliation; older untracked cards require manual sheet checks.* The button is still emitted by `rollMiasmaEffect` (`module/miasma.mjs:85`) but handled by the uncoordinated legacy handler (`crows.mjs:289`). Its disabled state only lives in the DOM, so a reload or another client re-enables it. Move it into the `CrowsChatActions` tracked-state model like gain/clear.
+- [x] **Loot socket handler doesn't ignore travel packets** *Fixed in 5c11202: The loot listener ignores travel requests and replies.* (`module/loot.mjs:65`). Every player travel request logs "unknown loot action" on the GM's console.
 - [ ] **Untargeted "Apply Damage" button never shows as applied** (`module/chat-state.mjs:46`). Reapplying to the same token is still blocked; only the label is misleading.
 
 ## Performance
@@ -30,7 +32,7 @@ Review of `fvtt-crows-system` v0.2.3 and `fvtt-crows-pdf-importer` v0.1.2 agains
 
 ## Hygiene and maintainability
 
-- [ ] **Inconsistent HTML escaping in chat cards.** Actor and item names (player-controlled) are interpolated raw in the damage result card (`module/apps/damage-dialog.mjs:462`, `:482`), loot announcements (`module/loot.mjs:507`, `:543`), crow trait cards (`module/sheets/inventory-actions.mjs:128`), and the retrieve and dump-backpack cards in `module/sheets/actor-sheet.mjs`. Reuse `escapeHTML` from `chat-state.mjs`.
+- [x] **Inconsistent HTML escaping in chat cards.** *Fixed in 5c11202: Damage dialogs/cards, loot announcements, trait metadata, and backpack cards use the shared escapeHTML helper; rich trait descriptions retain formatting.* Actor and item names (player-controlled) are interpolated raw in the damage result card (`module/apps/damage-dialog.mjs:462`, `:482`), loot announcements (`module/loot.mjs:507`, `:543`), crow trait cards (`module/sheets/inventory-actions.mjs:128`), and the retrieve and dump-backpack cards in `module/sheets/actor-sheet.mjs`. Reuse `escapeHTML` from `chat-state.mjs`.
 - [ ] **Duplicated logic.**
   - The crow and NPC sheets duplicate the characteristic test dialog, drag/drop, item controls, and armor toggle.
   - The DT encounter check duplicates `encounter-check.mjs`.
@@ -53,7 +55,7 @@ Overall: solid. The parsers are pure, PDF text is escaped everywhere (`safeBody`
 
 - [ ] **I4. Explore importing NPC equipment as items instead of parsing AD.** NPCs are imported with no equipment items. The stat block's AD (for example "AD: 14 (light armor, shield, sword)") goes into `system.tempAD` (`scripts/npc-parser.mjs:103`), which has no maximum and isn't restored by Repair All. Importing the Equipment line as items, matched against the imported inventory cards, would make NPC armor repairable and give NPCs real weapons and gear to loot. Feasibility check of the Playtest 2 Ref Book: Equipment lines are consistent with AD for every block except **Archer (Power 4)**, which lists "AD: 2 (from knife)" but no knife under Equipment. Sword warriors are light/medium/heavy armor + shield (5) + sword parry (4) = 14/19/24; pike warriors are armor only; thieves and the torchbearer get AD 2 from a listed knife. Needs a fallback for unmatched names (keep temp AD and flag it in the review) and a check that the summed item AD equals the printed AD.
 - [ ] **I5. NPC attack parsing only accepts flat positive bonuses and flat damage.** The attack-row regex (`scripts/npc-parser.mjs:46`) requires `(+N)` and `N dam`. A negative bonus or a dice damage entry ends the attack table early. The stat block then fails with "unrecognized text after the attack table", which rejects the whole Ref book. No current stat block triggers this, but a homebrew or packet change would.
-- [ ] **I6. One failed PDF or unresolved starting kit blocks importing anything.** `open-import` stays disabled if `report.errors` or `report.backgroundIssues` is non-empty (`scripts/packet-preview.mjs:173`). For example, extracting only the Characters book without the core inventory PDF raises a starting-kit issue, which also blocks importing its 276 traits. Allow importing the PDFs that succeeded and turn off only character-creation publishing.
+- [x] **I6. One failed PDF or unresolved starting kit blocks importing anything.** *Fixed in importer 536a4ea: Successful extracted entries remain reviewable/importable; incomplete packets cannot publish character-creation content, and document validation still applies.* `open-import` stays disabled if `report.errors` or `report.backgroundIssues` is non-empty (`scripts/packet-preview.mjs:173`). For example, extracting only the Characters book without the core inventory PDF raises a starting-kit issue, which also blocks importing its 276 traits. Allow importing the PDFs that succeeded and turn off only character-creation publishing.
 
 ## Robustness and maintainability
 

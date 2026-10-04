@@ -4,6 +4,11 @@
 
 Pair with the next Crows PDF Importer release for Miasma Effects table imports.
 
+- Miasma effect cards persist application status across reloads and coordinate competing clients. Interrupted actions require Ref review; older untracked effect cards ask you to check the sheet and add manually.
+- Miasma resistance rolls now offer expertise. Travel/rest EN edits cannot exceed 10, Greed gold bonuses round down, and the end-of-turn checklist includes Blessed, Vulnerable, and knocked-out NPCs waking up.
+- Actor/item names and trait metadata are escaped in damage, loot, trait, and backpack cards and related dialogs.
+- Travel socket traffic no longer reaches the loot action handler.
+
 - **Miasma Effects text is no longer bundled.** Effect rolls read the Miasma Effects table imported from your Rules Book. Without it, the card shows the roll total and points to Rules Book p. 28.
 - Armor follows the one-suit rule: only one suit counts toward AD, and only from backpack slots. Wearing a suit takes off any other; a second suit you pick up arrives stowed. Worlds where several suits were marked Worn count the one in the lowest backpack slot.
 - Piercing damage ("P dam") is labelled on roll cards, and its damage dialog starts with armor and temporary AD unchecked.
