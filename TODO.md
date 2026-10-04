@@ -2,6 +2,10 @@
 
 These are plans, not features you can use yet. For the current behavior, see [Playing the playtest](MANUAL-PLAY.md).
 
+## Code review follow-ups
+
+- [ ] Work through [the 2026-10-03 code review findings](docs/code-review-2026-10-03.md), starting with the high-priority items.
+
 ## Next major release
 
 - [ ] Refine the travel helper after more table play.
