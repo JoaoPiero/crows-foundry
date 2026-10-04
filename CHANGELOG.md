@@ -8,6 +8,7 @@ Pair with the next Crows PDF Importer release for Miasma Effects table imports.
 - Armor follows the one-suit rule: only one suit counts toward AD, and only from backpack slots. Wearing a suit takes off any other; a second suit you pick up arrives stowed. Worlds where several suits were marked Worn count the one in the lowest backpack slot.
 - Piercing damage ("P dam") is labelled on roll cards, and its damage dialog starts with armor and temporary AD unchecked.
 - Damage written with dice ("2d6 dam") is no longer applied as a flat number; roll it and enter the total.
+- The legacy content builder imports NPC tokens at rules sizes (Large 2×2, Huge 3×3, Holy Shit! 4×4).
 
 ## 0.2.3 — prepared
 

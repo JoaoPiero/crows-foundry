@@ -20,7 +20,8 @@ FOUNDRY_ICONS = Path("C:/Program Files/Foundry Virtual Tabletop/resources/app/pu
 
 STAT_LABELS = ["Size", "Power", "Type", "Stamina", "Speed", "Slots", "Reactions",
                "Agility", "Mind", "Strength", "AD", "Expertises", "Equipment"]
-TOKEN_SIZE = {"Tiny": 1, "Small": 1, "Medium": 1, "Large": 1, "Huge": 2, "Holy Shit": 3, "Holy Shit!": 3}
+# Rules Book Creature Sizes table: Large 2x2, Huge 3x3, Holy Shit! 4x4.
+TOKEN_SIZE = {"Tiny": 1, "Small": 1, "Medium": 1, "Large": 2, "Huge": 3, "Holy Shit": 4, "Holy Shit!": 4}
 NAME_FIX = {}  # applied after "Undead Creature X" -> "Undead X"
 ANIMAL_ICON = {
     "Ape": "icons/creatures/magical/humanoid-giant-forest-blue.webp",
