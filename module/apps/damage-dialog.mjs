@@ -1,6 +1,6 @@
 import { activeDefense, woundCapacity } from "../equipment-rules.mjs";
 import { calculateDamage } from "../damage.mjs";
-import { damageSnapshot } from "../chat-state.mjs";
+import { damageSnapshot, escapeHTML } from "../chat-state.mjs";
 import { CrowsChatActions } from "../chat-actions.mjs";
 
 /** Presentation only; allocation and writes are shared with other entry points. */
@@ -65,7 +65,7 @@ export async function openDamageAllocationDialog(initialDamage = 1, { commit, pi
               </label>
               <div class="ad-source-main flexcol">
                 <div class="ad-source-title flexrow">
-                  <strong>${s.name}</strong>
+                  <strong>${escapeHTML(s.name)}</strong>
                   <span class="badge armor ${s.active ? 'worn' : 'stowed'}">${s.active ? 'Equipped' : 'Stowed'}</span>
                 </div>
                 <div class="ad-source-bar-wrapper flexrow">
@@ -200,7 +200,7 @@ export async function openDamageAllocationDialog(initialDamage = 1, { commit, pi
             if (b.type === "temp") {
               lines.push(`<span class="preview-step"><i class="fas fa-sparkles"></i> Temp AD absorbs <b>${b.absorbed}</b> (remains ${b.remainingAD})</span>`);
             } else if (b.type === "item") {
-              lines.push(`<span class="preview-step"><i class="fas fa-shield-alt"></i> ${b.source} absorbs <b>${b.absorbed}</b> (becomes ${b.remainingAD}/${b.maxAD})</span>`);
+              lines.push(`<span class="preview-step"><i class="fas fa-shield-alt"></i> ${escapeHTML(b.source)} absorbs <b>${b.absorbed}</b> (becomes ${b.remainingAD}/${b.maxAD})</span>`);
             } else if (b.type === "stamina") {
               lines.push(`<span class="preview-step danger"><i class="fas fa-heart-crack"></i> Stamina takes <b>${b.absorbed} damage</b> (${this.system.stamina.value} ➔ ${b.remainingAD})</span>`);
             } else if (b.type === "wounds") {
@@ -327,14 +327,14 @@ export async function openDamageAllocationDialog(initialDamage = 1, { commit, pi
               if (b.type === "wounds") {
                 return `
                   <div class="alloc-row" style="display:flex; justify-content:space-between; margin-bottom:3px; font-size:0.85rem; color:#fca5a5;">
-                    <span><strong><i class="fas fa-skull"></i> ${b.source}:</strong> +${b.woundsCount} Wounds</span>
-                    <span>${result.woundedSlotNames?.length ? result.woundedSlotNames.join(", ") : ""}</span>
+                    <span><strong><i class="fas fa-skull"></i> ${escapeHTML(b.source)}:</strong> +${b.woundsCount} Wounds</span>
+                    <span>${result.woundedSlotNames?.length ? result.woundedSlotNames.map(escapeHTML).join(", ") : ""}</span>
                   </div>
                 `;
               }
               return `
                 <div class="alloc-row" style="display:flex; justify-content:space-between; margin-bottom:3px; font-size:0.85rem;">
-                  <span><strong>${b.source}:</strong> Absorbed <b>${b.absorbed}</b></span>
+                  <span><strong>${escapeHTML(b.source)}:</strong> Absorbed <b>${b.absorbed}</b></span>
                   <span style="color:#94a3b8;">Remaining: ${b.remainingAD}${b.maxAD !== undefined ? `/${b.maxAD}` : ''}</span>
                 </div>
               `;
@@ -344,7 +344,7 @@ export async function openDamageAllocationDialog(initialDamage = 1, { commit, pi
             let outcomeText = `<i class="fas fa-shield-alt"></i> All damage fully absorbed by AD!`;
             if (result.woundsCount > 0) {
               outcomeClass = "failure";
-              outcomeText = `<i class="fas fa-skull"></i> Stamina Broken! Took ${result.woundsCount} Wound(s) (${result.woundedSlotNames.join(", ")})`;
+              outcomeText = `<i class="fas fa-skull"></i> Stamina Broken! Took ${result.woundsCount} Wound(s) (${result.woundedSlotNames.map(escapeHTML).join(", ")})`;
             } else if (result.staminaDamage > 0) {
               outcomeClass = "failure";
               outcomeText = `<i class="fas fa-heart-crack"></i> ${result.staminaDamage} damage punched through to Stamina!`;
@@ -360,7 +360,7 @@ export async function openDamageAllocationDialog(initialDamage = 1, { commit, pi
                   </div>
                   <div class="card-body">
                     <div style="margin-bottom:8px;">
-                      <strong>${this.name}</strong> took <strong>${alloc.damageTotal} damage</strong>:
+                      <strong>${escapeHTML(this.name)}</strong> took <strong>${alloc.damageTotal} damage</strong>:
                     </div>
                     <div style="background:rgba(0,0,0,0.35); padding:8px; border-radius:4px; border:1px solid rgba(255,255,255,0.08); margin-bottom:8px;">
                       ${breakdownHtml}
@@ -380,7 +380,7 @@ export async function openDamageAllocationDialog(initialDamage = 1, { commit, pi
                   </div>
                   <div class="card-body">
                     <div style="font-size: 1.05rem; margin-bottom: 2px;">
-                      <strong>${this.name}</strong> took <span style="color:#f87171; font-weight: bold;">${alloc.damageTotal} damage</span>.
+                      <strong>${escapeHTML(this.name)}</strong> took <span style="color:#f87171; font-weight: bold;">${alloc.damageTotal} damage</span>.
                     </div>
                   </div>
                 </div>
@@ -389,7 +389,7 @@ export async function openDamageAllocationDialog(initialDamage = 1, { commit, pi
 
             await ChatMessage.create({
               speaker: ChatMessage.getSpeaker({ actor: this }),
-              flavor: `Damage on ${this.name}`,
+              flavor: `Damage on ${escapeHTML(this.name)}`,
               content: cardHtml
             });
 
@@ -402,15 +402,15 @@ export async function openDamageAllocationDialog(initialDamage = 1, { commit, pi
                 const isDefeated = hasWounds ? this.system.isDead : curStam <= 0;
                 const gmContent = `
                   <div style="font-size: 0.85rem; color: #cbd5e1; background: rgba(15, 23, 42, 0.7); padding: 8px; border-radius: 4px; border: 1px solid rgba(239, 68, 68, 0.3);">
-                    <div style="font-weight: bold; margin-bottom: 4px;"><i class="fas fa-eye"></i> [GM Info] ${this.name}</div>
+                    <div style="font-weight: bold; margin-bottom: 4px;"><i class="fas fa-eye"></i> [GM Info] ${escapeHTML(this.name)}</div>
                     <div>Took <strong>${alloc.damageTotal} damage</strong> &bull; Remaining Stamina: <b>${curStam} / ${maxStam}</b></div>
-                    ${isDefeated ? `<div style="color: #ef4444; font-weight: bold; margin-top: 4px;"><i class="fas fa-skull"></i> ${hasWounds ? "All inventory slots wounded" : "Stamina reached 0"} (${this.name} defeated / dead)!</div>` : ''}
+                    ${isDefeated ? `<div style="color: #ef4444; font-weight: bold; margin-top: 4px;"><i class="fas fa-skull"></i> ${hasWounds ? "All inventory slots wounded" : "Stamina reached 0"} (${escapeHTML(this.name)} defeated / dead)!</div>` : ''}
                   </div>
                 `;
                 await ChatMessage.create({
                   whisper: gmUsers,
                   speaker: ChatMessage.getSpeaker({ actor: this }),
-                  flavor: `GM Damage Log: ${this.name}`,
+                  flavor: `GM Damage Log: ${escapeHTML(this.name)}`,
                   content: gmContent
                 });
               }

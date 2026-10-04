@@ -1,3 +1,4 @@
+import { escapeHTML } from "./chat-state.mjs";
 import * as inventory from "./inventory.mjs";
 import { activeDefense, isSuit } from "./equipment-rules.mjs";
 import { enqueueAction } from "./action-queue.mjs";
@@ -63,7 +64,7 @@ export class CrowsLoot {
       ui.notifications.warn("Crows: the server has not enabled this system's socket, so players can't move loot. Restart Foundry so it re-reads system.json.", { permanent: true });
     }
     game.socket.on(SOCKET, async (msg) => {
-      if (msg?.channel === "chat-actions") return;
+      if (["chat-actions", "travel"].includes(msg?.channel)) return;
       if (msg?.channel === "loot-result") {
         if (msg.userId === game.user.id) {
           const pending = this._requests?.get(msg.requestId);
@@ -506,7 +507,7 @@ export class CrowsLoot {
     if (game.settings.get(SYSTEM_ID, "lootChat")) {
       await ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: source }),
-        content: `<div class="crows-loot-line"><i class="fas fa-arrow-down"></i> <b>${source.name}</b> drops <b>${item.name}</b> on the ground.</div>`
+        content: `<div class="crows-loot-line"><i class="fas fa-arrow-down"></i> <b>${escapeHTML(source.name)}</b> drops <b>${escapeHTML(item.name)}</b> on the ground.</div>`
       });
     }
     await CrowsLoot.cleanupIfEmpty(source);
@@ -542,14 +543,14 @@ export class CrowsLoot {
     const loose = a => a.type === "loot";
     if (target.type === "loot") {
       content = loose(target)
-        ? `<b>${source.name}</b> sets <b>${what}</b> down with <b>${target.name}</b>.`
-        : `<b>${source.name}</b> stows <b>${what}</b> in <b>${target.name}</b>.`;
+        ? `<b>${escapeHTML(source.name)}</b> sets <b>${escapeHTML(what)}</b> down with <b>${escapeHTML(target.name)}</b>.`
+        : `<b>${escapeHTML(source.name)}</b> stows <b>${escapeHTML(what)}</b> in <b>${escapeHTML(target.name)}</b>.`;
     } else if (source.type === "loot") {
       content = loose(source)
-        ? `<b>${target.name}</b> picks up <b>${what}</b>.`
-        : `<b>${target.name}</b> takes <b>${what}</b> from <b>${source.name}</b>.`;
+        ? `<b>${escapeHTML(target.name)}</b> picks up <b>${escapeHTML(what)}</b>.`
+        : `<b>${escapeHTML(target.name)}</b> takes <b>${escapeHTML(what)}</b> from <b>${escapeHTML(source.name)}</b>.`;
     } else {
-      content = `<b>${source.name}</b> hands <b>${what}</b> to <b>${target.name}</b>.`;
+      content = `<b>${escapeHTML(source.name)}</b> hands <b>${escapeHTML(what)}</b> to <b>${escapeHTML(target.name)}</b>.`;
     }
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: target.type === "loot" ? source : target }),

@@ -1,3 +1,4 @@
+import { escapeHTML } from "../chat-state.mjs";
 import { CrowsChatActions } from "../chat-actions.mjs";
 const pending = new WeakSet();
 
@@ -42,7 +43,7 @@ export async function _onQuantityAdjust(delta, event) {
     if (newQty === 0) {
       const confirmed = await Dialog.confirm({
         title: "Delete Item?",
-        content: `<p>You have 0 remaining. Would you like to remove <strong>${item.name}</strong> from your inventory?</p>`,
+        content: `<p>You have 0 remaining. Would you like to remove <strong>${escapeHTML(item.name)}</strong> from your inventory?</p>`,
         defaultYes: false
       });
       if (confirmed) {
@@ -80,7 +81,7 @@ export async function _onQuantityInput(event) {
       input.value = item.system.quantity ?? 1;
       const confirmed = await Dialog.confirm({
         title: "Delete Item?",
-        content: `<p>Setting quantity to 0 will delete <strong>${item.name}</strong>. Are you sure?</p>`,
+        content: `<p>Setting quantity to 0 will delete <strong>${escapeHTML(item.name)}</strong>. Are you sure?</p>`,
         defaultYes: false
       });
       if (confirmed) {
@@ -110,29 +111,26 @@ export async function _onPostTraitToChat(event) {
     const description = trait.system.description || "<em>No description provided.</em>";
 
     if (this.actor.type === "monster") {
-      const escape = value => String(value).replace(/[&<>"']/g, char => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      })[char]);
       return ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-        flavor: `${escape(this.actor.name)} shared the <strong>${escape(trait.name)}</strong> feature`,
-        content: `<div class="crows-item-card trait-card"><div class="card-header"><h3>${escape(trait.name)}</h3><span>NPC Feature</span></div><div class="trait-description">${description}</div></div>`
+        flavor: `${escapeHTML(this.actor.name)} shared the <strong>${escapeHTML(trait.name)}</strong> feature`,
+        content: `<div class="crows-item-card trait-card"><div class="card-header"><h3>${escapeHTML(trait.name)}</h3><span>NPC Feature</span></div><div class="trait-description">${description}</div></div>`
       });
     }
 
     const cardHtml = `
       <div class="crows-item-card trait-card">
         <div class="card-header trait-header flexrow" style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
-          <img src="${trait.img}" alt="${trait.name}" style="width:34px; height:34px; border-radius:4px; border:1px solid rgba(147, 51, 234, 0.4); object-fit:cover;" />
+          <img src="${escapeHTML(trait.img)}" alt="${escapeHTML(trait.name)}" style="width:34px; height:34px; border-radius:4px; border:1px solid rgba(147, 51, 234, 0.4); object-fit:cover;" />
           <div style="flex:1;">
-            <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:#f3e8ff; letter-spacing:0.3px;">${trait.name}</h3>
-            <div style="font-size:0.75rem; color:#c084fc; text-transform:uppercase; letter-spacing:0.5px; font-weight:600;"><i class="fas fa-sitemap"></i> ${tree} Trait Tree</div>
+            <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:#f3e8ff; letter-spacing:0.3px;">${escapeHTML(trait.name)}</h3>
+            <div style="font-size:0.75rem; color:#c084fc; text-transform:uppercase; letter-spacing:0.5px; font-weight:600;"><i class="fas fa-sitemap"></i> ${escapeHTML(tree)} Trait Tree</div>
           </div>
         </div>
         <div class="card-badges" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
-          <span class="badge" style="background:#581c87; color:#f3e8ff; border:1px solid #9333ea;"><i class="fas fa-layer-group"></i> ${tier}</span>
-          <span class="badge" style="background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid #f59e0b;"><i class="fas fa-coins"></i> ${cost} XP</span>
-          ${prereqs ? `<span class="badge" style="background:rgba(59,130,246,0.2); color:#93c5fd; border:1px solid #3b82f6;"><i class="fas fa-link"></i> Req: ${prereqs}</span>` : ""}
+          <span class="badge" style="background:#581c87; color:#f3e8ff; border:1px solid #9333ea;"><i class="fas fa-layer-group"></i> ${escapeHTML(tier)}</span>
+          <span class="badge" style="background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid #f59e0b;"><i class="fas fa-coins"></i> ${escapeHTML(cost)} XP</span>
+          ${prereqs ? `<span class="badge" style="background:rgba(59,130,246,0.2); color:#93c5fd; border:1px solid #3b82f6;"><i class="fas fa-link"></i> Req: ${escapeHTML(prereqs)}</span>` : ""}
         </div>
         <div class="trait-description" style="font-size:0.85rem; line-height:1.45; color:#e5e7eb; border-top:1px solid rgba(255,255,255,0.08); padding-top:6px;">
           ${description}
@@ -142,7 +140,7 @@ export async function _onPostTraitToChat(event) {
 
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: `${this.actor.name} shared the <strong>${trait.name}</strong> trait`,
+      flavor: `${escapeHTML(this.actor.name)} shared the <strong>${escapeHTML(trait.name)}</strong> trait`,
       content: cardHtml
     });
   }

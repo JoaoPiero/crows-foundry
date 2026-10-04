@@ -5,7 +5,7 @@ import { renderCircumstanceSelector } from "../roll-dialog.mjs";
 import { activeDefense, canEquip, isSuit, wearSuitUpdates } from "../equipment-rules.mjs";
 import { showSpellcastDialog } from "../spellcasting.mjs";
 import { beltSlotGrants, beltCapacity, canStack, goldStack, restoreUsageDice } from "../inventory.mjs";
-import { createRollState, rollFlags, renderRollState } from "../chat-state.mjs";
+import { createRollState, rollFlags, renderRollState, escapeHTML } from "../chat-state.mjs";
 import { showWeaponAttackDialog } from "../attacks.mjs";
 import { rollPowerRoll } from "../power-roll.mjs";
 import { CrowsLoot } from "../loot.mjs";
@@ -512,7 +512,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
             <i class="fas fa-box-open"></i> Dump Backpack Maneuver
           </div>
           <div class="card-body">
-            <strong>${this.actor.name}</strong> frantically dumped their backpack items onto the ground to lighten their load, keeping worn armor equipped!
+            <strong>${escapeHTML(this.actor.name)}</strong> frantically dumped their backpack items onto the ground to lighten their load, keeping worn armor equipped!
           </div>
         </div>
       `
@@ -536,7 +536,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
 
     const outcomeHtml = success
       ? `<div class="outcome success"><i class="fas fa-check-circle"></i> Success (Rolled ${result} &ge; ${slotNumber})</div>
-         <p class="flavor-sub">You retrieve <b>${itemName}</b> and can freely swap it with items in your hand slots.</p>`
+         <p class="flavor-sub">You retrieve <b>${escapeHTML(itemName)}</b> and can freely swap it with items in your hand slots.</p>`
       : `<div class="outcome failure"><i class="fas fa-times-circle"></i> Failure (Rolled ${result} &lt; ${slotNumber})</div>
          <p class="flavor-sub">You can only rearrange your backpack, but cannot draw the item out this turn.</p>`;
 
@@ -554,7 +554,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
 
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: `Retrieving ${itemName} from Backpack Slot ${slotNumber}`,
+      flavor: `Retrieving ${escapeHTML(itemName)} from Backpack Slot ${slotNumber}`,
       content: content
     });
   }
@@ -654,7 +654,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     const cardHtml = `
       <div class="crows-roll-card expertise-spend-card">
         <div class="card-header">
-          <i class="fas fa-feather-alt"></i> Expertise Used: ${expMeta.label}
+          <i class="fas fa-feather-alt"></i> Expertise Used: ${escapeHTML(expMeta.label)}
         </div>
         <div class="card-body">
           <div class="expertise-tier-bump">
@@ -670,7 +670,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
 
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: `${this.actor.name} applied ${expMeta.label} Expertise`,
+      flavor: `${escapeHTML(this.actor.name)} applied ${escapeHTML(expMeta.label)} Expertise`,
       content: cardHtml
     });
   }
@@ -694,7 +694,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
                   <i class="fas fa-campgrounds"></i> Rest Completed
                 </div>
                 <div class="card-body">
-                  <p><strong>${this.actor.name}</strong> finished a rest and regained all uses of their trained Expertises!</p>
+                  <p><strong>${escapeHTML(this.actor.name)}</strong> finished a rest and regained all uses of their trained Expertises!</p>
                 </div>
               </div>
             `;
@@ -885,7 +885,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
 
             await roll.toMessage({
               speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-              flavor: `${this.actor.name} made a Miasma Resistance Test`,
+              flavor: `${escapeHTML(this.actor.name)} made a Miasma Resistance Test`,
               flags: rollFlags(state),
               content: renderRollState(state)
             });
