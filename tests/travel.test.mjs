@@ -289,13 +289,32 @@ test("freeform role records never apply outcomes and respect ownership", () => {
 test("pace updates only untouched totals; old manually set EN survives migration", () => {
   let state = apply(start(), {action:"pace", pace:"normal"});
   assert.deepEqual([state.hexes,state.travelEN,state.restEN], [2,7,7]);
-  state = apply(state, {action:"overview", field:"travelEN", value:11});
+  state = apply(state, {action:"overview", field:"travelEN", value:10});
   state = apply(state, {action:"overview", field:"hexes", delta:2});
   state = apply(state, {action:"pace", pace:"fast"});
-  assert.deepEqual([state.hexes,state.travelEN,state.restEN], [4,11,6]);
+  assert.deepEqual([state.hexes,state.travelEN,state.restEN], [4,10,6]);
   const old = {...roles(), travelEN:9}; delete old.adjusted;
   assert.equal(apply(old, {action:"pace", pace:"slow"}).travelEN, 9);
   assert.throws(() => apply(state,{action:"overview",field:"hexes",value:5},alice), /Only the Ref/);
+});
+
+test("all EN edits enforce the ceiling without capping hexes or recording rejected adjustments", () => {
+  for (const field of ["travelEN", "restEN"]) {
+    const state = apply(roles(), { action: "overview", field, value: 10 });
+    const before = structuredClone(state);
+    for (const request of [
+      { action: "overview", field, value: 11 },
+      { action: "overview", field, delta: 1 },
+      { action: "role-adjust", actorId: "a", field, delta: 1 }
+    ]) assert.throws(() => apply(state, request), /EN cannot exceed 10/);
+    assert.deepEqual(state, before);
+    const lowered = apply(state, { action: "role-adjust", actorId: "a", field, delta: -1 });
+    assert.equal(lowered[field], 9);
+    assert.equal(lowered.records.a[field], -1);
+    assert.equal(apply(lowered, { action: "role-adjust", actorId: "a", field, delta: 1 })[field], 10);
+  }
+  const state = apply(roles(), { action: "overview", field: "hexes", value: 11 });
+  assert.equal(apply(state, { action: "role-adjust", actorId: "a", field: "hexes", delta: 1 }).hexes, 12);
 });
 
 test("next day keeps party and lost status but clears daily records", () => {

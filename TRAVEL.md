@@ -6,7 +6,7 @@ The Ref starts and advances the shared day. Participating players can reopen the
 ## Day overview
 
 The persistent overview shows chosen pace, final hex allowance, travel EN, rest EN, and lost status.
-The Ref can enter totals or use +/− controls. Selecting a pace supplies starting values; later pace changes update only values the Ref has not manually adjusted. Existing saved travel EN values are preserved. EN is normally capped at 10 by the rules, but the helper permits Ref overrides.
+The Ref can enter totals or use +/− controls. Selecting a pace supplies starting values; later pace changes update only values the Ref has not manually adjusted. Existing saved travel EN values are preserved. New travel and rest EN values cannot exceed 10, including role adjustments. Hex totals have no upper cap. Older saved totals are retained; the Ref can correct an out-of-range EN by entering a value of 10 or less.
 
 Day notes can explain modifiers, destinations, rulings, and reminders. All notes and results are shared with the party; they are not private Ref notes.
 

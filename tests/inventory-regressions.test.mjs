@@ -65,6 +65,17 @@ test("greed tiers reach character inventory and storage templates", async () => 
   assert.equal(data.inventoryList.stash[0].effectiveCost, 130);
 });
 
+test("Greed bonuses round down at fractional gold boundaries", () => {
+  for (const [cost, greedBonus, expected] of [[19, 10, 1], [9, 20, 1], [6, 30, 1], [90, 70, 63], [100, 0, 0]]) {
+    const item = new CrowsItem();
+    item.type = "equipment";
+    item.system = { cost, greedBonus };
+    item.prepareDerivedData();
+    assert.equal(item.greedBonusGc, expected);
+    assert.equal(item.effectiveCost, cost + expected);
+  }
+});
+
 test("quantity stepper nudges quantity and respects stack limits", async () => {
   let warned = 0;
   globalThis.ui = { notifications: { warn: () => warned++ } };
@@ -117,4 +128,3 @@ test("quantity stepper nudges quantity and respects stack limits", async () => {
   await sheet._onQuantityAdjust(-1, eventMinus);
   assert.equal(item.deleted, true);
 });
-

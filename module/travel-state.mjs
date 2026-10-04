@@ -95,6 +95,7 @@ export function applyTravelAction(current, request, { user, actors, users, sessi
       if (!["travelEN", "restEN", "hexes"].includes(request.field) || ![-1, 1].includes(request.delta)) throw new Error("Choose a travel EN, rest EN, or hex adjustment.");
       const total = (state[request.field] ?? 0) + request.delta;
       if (total < 0) throw new Error("The day's total cannot be negative.");
+      if (request.field !== "hexes" && total > 10) throw new Error("EN cannot exceed 10.");
       const record = state.records[request.actorId] ?? {};
       state.records[request.actorId] = { ...record, [request.field]: (record[request.field] ?? 0) + request.delta };
       state[request.field] = total;
@@ -114,6 +115,7 @@ export function applyTravelAction(current, request, { user, actors, users, sessi
       if (["hexes", "travelEN", "restEN"].includes(field)) {
         const value = request.delta === undefined ? request.value : (state[field] ?? 0) + request.delta;
         if (!Number.isInteger(value) || value < 0) throw new Error("Enter a non-negative whole number.");
+        if (field !== "hexes" && value > 10) throw new Error("EN cannot exceed 10.");
         state[field] = value;
         state.adjusted[field] = true;
       } else if (field === "lost") state.lost = Boolean(request.value);

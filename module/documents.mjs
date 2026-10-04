@@ -468,7 +468,7 @@ export class CrowsItem extends Item {
 
       const baseCost = Number(this.system.cost) || 0;
       if (baseCost > 0 && greed > 0) {
-        this.greedBonusGc = Math.round(baseCost * (greed / 100));
+        this.greedBonusGc = Math.floor(baseCost * greed / 100);
         this.effectiveCost = baseCost + this.greedBonusGc;
       } else {
         this.greedBonusGc = 0;

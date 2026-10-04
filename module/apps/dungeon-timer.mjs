@@ -420,7 +420,8 @@ export class CrowsDungeonTimer extends Application {
             <h4 style="margin: 4px 0; color: #fde047;"><i class="fas fa-tasks"></i> End of Turn Checklist:</h4>
             <ul style="margin: 0; padding-left: 18px; font-size: 0.82rem; color: #e2e8f0;">
               <li><strong>Roll Usage Dice:</strong> Torches, Lanterns, and spells tracked in UD.</li>
-              <li><strong>Condition Removal:</strong> Anyone suffering from <em>Weakened</em> loses the condition now.</li>
+              <li><strong>Condition Removal:</strong> Remove <em>Weakened</em>, <em>Blessed</em>, and <em>Vulnerable</em>.</li>
+              <li><strong>Knocked-out NPCs:</strong> Wake up now.</li>
               <li><strong>Next Turn Greed:</strong> ${nextGreed}.</li>
             </ul>
           </div>
