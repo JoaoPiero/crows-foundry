@@ -68,6 +68,8 @@ Use a Ref, an ordinary Player, and a Trusted Player in separate sessions. Give p
 
 ## 6a. Code review fixes (2026-10-03)
 
+- [ ] Wear one suit of armor in a backpack slot, then pick up or drag in a second suit: it arrives stowed and the AD total counts one suit. Toggle the second suit to Worn: the first is taken off. Move a worn suit to the belt or a hand: it stops counting. Drag another item onto a worn suit's slot: the suit stays in the backpack when there's room.
+- [ ] Open an existing world where a Crow had two suits marked Worn: only the suit in the lower backpack slot shows Worn and counts toward AD.
 - [ ] Roll an NPC stat-block attack with "P dam": the card says Piercing, and its damage dialog opens with armor and temporary AD unchecked. Check an attack whose damage uses dice: the card shows the text without an apply button.
 
 ## 7. Release preparation and final sign-off

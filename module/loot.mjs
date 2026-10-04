@@ -1,5 +1,5 @@
 import * as inventory from "./inventory.mjs";
-import { activeDefense } from "./equipment-rules.mjs";
+import { activeDefense, isSuit } from "./equipment-rules.mjs";
 import { enqueueAction } from "./action-queue.mjs";
 /** Single scene items and authoritative inventory transfers. */
 import { beltCapacity, canStack, stackAmount, goldStack } from "./inventory.mjs";
@@ -285,9 +285,11 @@ export class CrowsLoot {
 
     for (const other of displaced) {
       const c = Math.max(1, Number(other.system.slots) || 1);
+      // Armor is only worn from backpack slots, so a displaced suit stays in the backpack when it can.
+      const suit = isSuit(other), preferred = suit ? [...bp, ...order.filter(loc => !bp.includes(loc))] : order;
       let dest = (oldLocation && !CrowsLoot.MAGIC_SLOTS.includes(oldLocation) === !CrowsLoot.MAGIC_SLOTS.includes(other.system.location)
-                  && freeAt(oldLocation, c)) ? oldLocation : null;
-      if (!dest) dest = order.find(loc => freeAt(loc, c)) ?? "ground";
+                  && (!suit || bp.includes(oldLocation)) && freeAt(oldLocation, c)) ? oldLocation : null;
+      if (!dest) dest = preferred.find(loc => freeAt(loc, c)) ?? "ground";
       if (dest === "ground" && actor.type === "crow") {
         ui.notifications.warn("There is no room to move the displaced item. Free an inventory slot first.");
         return null;

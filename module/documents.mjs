@@ -4,7 +4,7 @@ import { openDamageAllocationDialog } from "./apps/damage-dialog.mjs";
 import { CrowsChatActions } from "./chat-actions.mjs";
 import { damageSnapshot } from "./chat-state.mjs";
 import { supplyUpdate } from "./supplies.mjs";
-import { activeDefense, canEquip, woundCapacity, woundMap, woundUpdate, woundStats } from "./equipment-rules.mjs";
+import { activeDefense, canEquip, isSuit, wornSuit, woundCapacity, woundMap, woundUpdate, woundStats } from "./equipment-rules.mjs";
 import { spanFor, beltCapacity, canChangeTraitBelt, traitBeltCount, goldTotal } from "./inventory.mjs";
 
 export class CrowsActor extends Actor {
@@ -369,7 +369,10 @@ export class CrowsItem extends Item {
 
   async _preCreate(data, options, user) {
     const result = await super._preCreate(data, options, user);
-    if (result === false || !this.system.contentsType) return result;
+    if (result === false) return result;
+    // A second suit arrives stowed; wearing it is an explicit choice.
+    if (isSuit(this) && this.system.isEquipped !== false && wornSuit(this.parent)) this.updateSource({ "system.isEquipped": false });
+    if (!this.system.contentsType) return result;
     this.updateSource({ "system.quantity": 1, "system.maxStack": 1, "system.useQtyPlusMinus": false, "system.isGold": false });
     return result;
   }

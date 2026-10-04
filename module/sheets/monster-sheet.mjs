@@ -4,7 +4,7 @@ import { _onQuantityAdjust, _onQuantityInput, _onPostTraitToChat } from "./inven
 import { requestUsageDice } from "./inventory-actions.mjs";
 import { bindSupplyControls } from "../supplies.mjs";
 import { renderCircumstanceSelector } from "../roll-dialog.mjs";
-import { canEquip, woundCapacity, woundMap, woundUpdate } from "../equipment-rules.mjs";
+import { activeDefense, canEquip, isSuit, wearSuitUpdates, woundCapacity, woundMap, woundUpdate } from "../equipment-rules.mjs";
 import { showSpellcastDialog } from "../spellcasting.mjs";
 import { canStack, goldStack, restoreUsageDice } from "../inventory.mjs";
 import { showWeaponAttackDialog, showStatBlockAttackDialog } from "../attacks.mjs";
@@ -42,6 +42,7 @@ export class CrowsMonsterSheet extends withPersistentScroll(ActorSheet) {
     // Pass attacks and traits specifically
     const items = this.actor.items.map(item => {
       const iObj = item.toObject(false);
+      if (isSuit(item)) iObj.system.isEquipped = activeDefense(item);
       iObj.greedTier = item.greedTier;
       iObj.greedTierLabel = item.greedTierLabel;
       iObj.greedBonusGc = item.greedBonusGc;
@@ -312,9 +313,10 @@ export class CrowsMonsterSheet extends withPersistentScroll(ActorSheet) {
     if (!item) return;
 
     if (!this.actor.isOwner) return;
-    if (!canEquip(item)) { ui.notifications.warn("Move the shield into a carried slot before equipping it."); return; }
-    const newEquipped = !(item.system.isEquipped !== false);
-    await item.update({ "system.isEquipped": newEquipped });
+    if (!canEquip(item)) { ui.notifications.warn(isSuit(item) ? "Move the armor into an inventory slot before wearing it." : "Move the shield into a carried slot before equipping it."); return; }
+    const newEquipped = isSuit(item) ? !activeDefense(item) : item.system.isEquipped === false;
+    if (newEquipped && isSuit(item)) await this.actor.updateEmbeddedDocuments("Item", wearSuitUpdates(this.actor, item));
+    else await item.update({ "system.isEquipped": newEquipped });
     ui.notifications.info(`${item.name} is now ${newEquipped ? 'Worn / Equipped' : 'Stowed'}.`);
     this.render(false);
   }

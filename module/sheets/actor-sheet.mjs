@@ -2,7 +2,7 @@ import { _onQuantityAdjust, _onQuantityInput, _onPostTraitToChat } from "./inven
 import { requestUsageDice } from "./inventory-actions.mjs";
 import { bindSupplyControls } from "../supplies.mjs";
 import { renderCircumstanceSelector } from "../roll-dialog.mjs";
-import { activeDefense, canEquip } from "../equipment-rules.mjs";
+import { activeDefense, canEquip, isSuit, wearSuitUpdates } from "../equipment-rules.mjs";
 import { showSpellcastDialog } from "../spellcasting.mjs";
 import { beltSlotGrants, beltCapacity, canStack, goldStack, restoreUsageDice } from "../inventory.mjs";
 import { createRollState, rollFlags, renderRollState } from "../chat-state.mjs";
@@ -41,7 +41,10 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
       const qty = rawQty != null ? Math.max(0, Number(rawQty)) : 1;
       const maxStack = Math.max(1, Number(document?.system?.maxStack ?? item.system.maxStack) || 1);
       const stackPercent = Math.min(100, Math.max(0, Math.round((qty / maxStack) * 100)));
-      return { ...item, system: document?.toObject?.(false).system ?? item.system, greedTier: document?.greedTier, greedTierLabel: document?.greedTierLabel,
+      const system = document?.toObject?.(false).system ?? item.system;
+      // Several suits may be marked worn in older data; show only the one that counts.
+      if (document && isSuit(document)) system.isEquipped = activeDefense(document);
+      return { ...item, system, greedTier: document?.greedTier, greedTierLabel: document?.greedTierLabel,
         greedBonusGc: document?.greedBonusGc, effectiveCost: document?.effectiveCost, stackPercent: stackPercent };
     });
     context.items = items;
@@ -973,9 +976,10 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     if (!item) return;
 
     if (!this.actor.isOwner) return;
-    if (!canEquip(item)) { ui.notifications.warn("Move the shield into a hand slot before equipping it."); return; }
-    const newEquipped = !(item.system.isEquipped !== false);
-    await item.update({ "system.isEquipped": newEquipped });
+    if (!canEquip(item)) { ui.notifications.warn(isSuit(item) ? "Move the armor into your backpack slots before wearing it." : "Move the shield into a hand slot before equipping it."); return; }
+    const newEquipped = isSuit(item) ? !activeDefense(item) : item.system.isEquipped === false;
+    if (newEquipped && isSuit(item)) await this.actor.updateEmbeddedDocuments("Item", wearSuitUpdates(this.actor, item));
+    else await item.update({ "system.isEquipped": newEquipped });
     ui.notifications.info(`${item.name} is now ${newEquipped ? 'Worn / Equipped' : 'Stowed in Pack'}.`);
     this.render(false);
   }

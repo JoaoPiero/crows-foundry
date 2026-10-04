@@ -34,7 +34,7 @@ For **Crows**, wounds mark backpack slots. For **Human or Animal NPCs**, they us
 
 **Manual:** healing, choosing a different wound location, special damage rules, and the consequences of death. Move a wound by clearing its old slot and marking another. Editing a Stamina field isn't the same as using the damage dialog and doesn't create overflow wounds.
 
-Armor must be active to contribute AD. A Crow's shield must be in a hand; moving it to the backpack, belt, or storage removes its contribution. After returning it to a hand, enable **Worn** again. Use **Shield (hand only)** for a custom or renamed shield. Human/Animal NPC inventory doesn't have the Crow's separate hand layout, so review their equipped shield yourself.
+Armor must be active to contribute AD. Only one suit of armor is worn at a time, and it must be in backpack slots: wearing a suit takes off any other, a second suit you pick up arrives stowed, and moving a suit to the belt, a hand, or storage takes it off. A Crow's shield must be in a hand; moving it to the backpack, belt, or storage removes its contribution. After returning it to a hand, enable **Worn** again. Use **Shield (hand only)** for a custom or renamed shield. Human/Animal NPC inventory doesn't have the Crow's separate hand layout, so review their equipped shield yourself.
 
 Repair/AD controls change the numbers. They don't check whether you've had enough time, paid a cost, or met the repair requirements.
 
