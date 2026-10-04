@@ -155,11 +155,100 @@ test("partial failures remain marked for review and do not spend again", async (
 test("upgrading Miasma replaces consequences and available actions", () => {
   const { message } = fixture();
   const state = { ...message.state, kind: "miasma" };
+  assert.match(renderRollState(state), /data-action="expertise"/);
   assert.match(renderRollState(state), /data-action="gain"/);
   state.tier = 2; state.expertise = { label: "Athletics" };
   assert.doesNotMatch(renderRollState(state), /data-action="gain"|data-action="clear"|data-action="expertise"/);
   state.tier = 3;
   assert.match(renderRollState(state), /data-action="clear"/);
+});
+
+test("Miasma resistance expertise spends once and removes the lower-tier consequence", async () => {
+  const { actor, message } = fixture();
+  message.state.kind = "miasma";
+  await CrowsChatActions.execute({ messageId: message.id, action: "expertise", key: "athletics" }, "player");
+  assert.equal(actor.system.expertises.athletics.value, 0);
+  assert.equal(message.state.tier, 2);
+  assert.doesNotMatch(message.content, /data-action="gain"/);
+  await assert.rejects(CrowsChatActions.execute({ messageId: message.id, action: "gain" }, "player"), /no longer available/);
+});
+
+function effectFixture() {
+  const f = fixture();
+  f.message.state = { version: 1, kind: "miasma-effect", actorUuid: f.actor.uuid,
+    revision: 0, actions: {}, total: 5, cruelty: 2, isFinal: false,
+    effect: { title: "Effect <one>", firstEffect: "First & effect", secondEffect: "Second effect" } };
+  f.actor.system.miasmaEffects = [];
+  f.actor.addMiasmaEffect = async effect => {
+    assert.equal(f.message.state.actions["miasma-effect"].status, "pending");
+    f.actor.system.miasmaEffects.push(effect);
+    return effect;
+  };
+  return f;
+}
+
+test("competing clients and a reloaded Miasma card can add its saved effect only once", async () => {
+  const { actor, message, messages } = effectFixture();
+  const request = { messageId: message.id, action: "miasma-effect", effect: { title: "Untrusted override" } };
+  const results = await Promise.allSettled([
+    CrowsChatActions.execute(request, "player"), CrowsChatActions.execute(request, "gm")
+  ]);
+  assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
+  assert.deepEqual(actor.system.miasmaEffects, [{ ...message.state.effect, rollTotal: 5 }]);
+  const reloaded = { ...message, state: JSON.parse(JSON.stringify(message.state)) };
+  messages.set(message.id, reloaded);
+  assert.match(renderRollState(reloaded.state), /data-action="miasma-effect" disabled/);
+  assert.match(renderRollState(reloaded.state), /Added to Character Sheet/);
+  assert.match(renderRollState(reloaded.state), /Effect &lt;one&gt;/);
+  await assert.rejects(CrowsChatActions.execute(request, "player"), /already/);
+  assert.equal(actor.system.miasmaEffects.length, 1);
+});
+
+test("Miasma effects require permission, a surviving actor, and a non-final imported result", async () => {
+  const { actor, message, docs } = effectFixture();
+  const request = { messageId: message.id, action: "miasma-effect" };
+  await assert.rejects(CrowsChatActions.execute(request, "other"), /no longer available/);
+  message.whisper = ["gm"];
+  message.author = { id: "gm" };
+  await assert.rejects(CrowsChatActions.execute(request, "player"), /private roll/);
+  message.whisper = [];
+  const effect = message.state.effect;
+  message.state.effect = null;
+  await assert.rejects(CrowsChatActions.execute(request, "player"), /no longer available/);
+  message.state.effect = effect;
+  message.state.total = 13;
+  await assert.rejects(CrowsChatActions.execute(request, "player"), /no longer available/);
+  message.state.total = 5;
+  docs.delete(actor.uuid);
+  await assert.rejects(CrowsChatActions.execute(request, "gm"), /no longer available/);
+  assert.equal(actor.system.miasmaEffects.length, 0);
+});
+
+test("an uncertain Miasma write blocks replay until the Ref reconciles the card", async () => {
+  const { actor, message } = effectFixture();
+  let calls = 0;
+  actor.addMiasmaEffect = async () => { calls++; throw new Error("write interrupted"); };
+  const request = { messageId: message.id, action: "miasma-effect" };
+  await assert.rejects(CrowsChatActions.execute(request, "player"), /write interrupted/);
+  assert.equal(message.state.actions["miasma-effect"].status, "needs review");
+  assert.match(message.content, /data-action="review"/);
+  await assert.rejects(CrowsChatActions.execute(request, "player"), /already/);
+  const review = { messageId: message.id, action: "review", key: "miasma-effect", revision: 0,
+    checked: true, resolution: "cancelled", note: "Checked sheet; no effect was added." };
+  await assert.rejects(CrowsChatActions.execute(review, "player"), /Only the Ref/);
+  await CrowsChatActions.execute(review, "gm");
+  actor.addMiasmaEffect = async () => { calls++; };
+  await CrowsChatActions.execute(request, "player");
+  assert.equal(calls, 2);
+  assert.equal(message.state.actions["miasma-effect"].status, "applied");
+  assert.equal(message.state.reviews[0].note, review.note);
+});
+
+test("failure to save a Miasma claim never changes the actor", async () => {
+  const { actor, message } = effectFixture();
+  message.update = async () => { throw new Error("message unavailable"); };
+  await assert.rejects(CrowsChatActions.execute({ messageId: message.id, action: "miasma-effect" }, "player"), /message unavailable/);
+  assert.equal(actor.system.miasmaEffects.length, 0);
 });
 
 test("only the GM can undo expertise, refunding once and allowing another choice", async () => {

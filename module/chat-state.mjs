@@ -35,10 +35,11 @@ export function renderReviewActions(state) {
 
 /** Render from persisted data; HTML is never read back to determine a roll's result. */
 export function renderRollState(state) {
+  if (state.kind === "miasma-effect") return renderMiasmaEffectState(state);
   const outcome = state.special && !state.expertise ? state.special : state.outcomes[state.tier];
   const busy = Object.values(state.actions).some(action => action.status !== "cancelled");
   let actions = "";
-  if (state.kind !== "miasma" && state.expertiseAllowed && !state.isDoom && state.tier < 3 && !state.expertise && !busy) {
+  if (state.expertiseAllowed && !state.isDoom && state.tier < 3 && !state.expertise && !busy) {
     actions += '<button type="button" class="crows-state-action crows-action-expertise" data-action="expertise">Apply Expertise (+1 Tier)</button>';
   }
   if (outcome.numericDamage > 0) {
@@ -80,4 +81,54 @@ export async function resolveActor(uuid) {
 export function damageSnapshot(actor) {
   return JSON.stringify({ system: actor.toObject().system,
     items: actor.items.contents.map(item => item.toObject()).sort((a, b) => a._id.localeCompare(b._id)) });
+}
+
+/** Rebuild the effect card from saved content and its coordinated action status. */
+function renderMiasmaEffectState(state) {
+  const { effect, total, cruelty, isFinal } = state;
+  const action = state.actions["miasma-effect"];
+  const claimed = action && action.status !== "cancelled";
+  const body = effect ? `
+        <div class="miasma-effects-body" style="font-size:0.85rem; line-height:1.45; color:#e2e8f0; display:flex; flex-direction:column; gap:8px;">
+          <div class="effect-box primary-effect" style="background:rgba(0,0,0,0.3); border-left:3px solid #c084fc; padding:6px 10px; border-radius:0 4px 4px 0;">
+            <strong style="color:#e9d5ff;"><i class="fas fa-exclamation-triangle"></i> 1st Effect:</strong>
+            <p style="margin:4px 0 0 0;">${escapeHTML(effect.firstEffect)}</p>
+          </div>
+          <div class="effect-box secondary-effect" style="background:rgba(0,0,0,0.3); border-left:3px solid #38bdf8; padding:6px 10px; border-radius:0 4px 4px 0;">
+            <strong style="color:#bae6fd;"><i class="fas fa-shield-alt"></i> 2nd Effect:</strong>
+            <p style="margin:4px 0 0 0;">${escapeHTML(effect.secondEffect)}</p>
+          </div>
+        </div>
+        ${!isFinal ? `
+          <div class="crows-chat-actions" style="margin-top: 10px;">
+            <button type="button" class="crows-state-action" data-action="miasma-effect" ${claimed ? "disabled" : ""}>
+              ${claimed ? escapeHTML(action.status === "applied" ? "Added to Character Sheet" : action.status) : '<i class="fas fa-plus-circle"></i> Add Effect to Character Sheet'}
+            </button>
+          </div>` : ""}` : `
+        <p class="miasma-table-missing" style="font-size:0.85rem; line-height:1.45; color:#e2e8f0; margin:0;">
+          Look up <strong>${total}</strong> on the Miasma Effects table (Rules Book, p. 28) and record it with <em>Add Miasma Effect</em> on the character sheet.
+          Import the Rules Book with Crows PDF Importer to show the result here.
+        </p>`;
+
+  const cardHtml = `
+      <div class="crows-item-card miasma-effect-card" style="background: linear-gradient(135deg, #1e112a 0%, #100a18 100%); border: 1px solid rgba(168, 85, 247, 0.45); border-radius: 6px; padding: 10px 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);">
+        <div class="card-header flexrow" style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(168, 85, 247, 0.3); padding-bottom:6px; margin-bottom:8px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <i class="fas fa-skull-crossbones" style="color:#c084fc; font-size:1.2rem;"></i>
+            <div>
+              <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:#f3e8ff;">Miasma Effect${effect ? `: ${escapeHTML(effect.title)}` : ""}</h3>
+              <div style="font-size:0.75rem; color:#d8b4fe;">Roll: <strong>${total}</strong> <span style="opacity:0.8;">(1d10 + ${cruelty} Cruelty)</span></div>
+            </div>
+          </div>
+          <span class="badge" style="background:${isFinal ? '#7f1d1d' : '#581c87'}; color:#f3e8ff; border:1px solid ${isFinal ? '#ef4444' : '#9333ea'};">
+            ${isFinal ? 'Final result' : 'Miasma Roll'}
+          </span>
+        </div>
+        ${body}
+        <div class="crows-chat-actions">${renderReviewActions(state)}</div>
+        ${["pending", "needs review"].includes(action?.status) ? '<p>Check the character sheet before retrying. This effect needs Ref/GM review.</p>' : ""}
+      </div>
+    `;
+
+  return cardHtml;
 }

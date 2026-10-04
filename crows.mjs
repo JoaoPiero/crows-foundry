@@ -285,30 +285,9 @@ Hooks.on("renderChatMessage", (message, html, data) => {
     btn.prop("disabled", true).text(`Cruelty Purged to 0`);
   });
 
-  // Miasma Chat Handler: Apply Miasma Effect to Sheet
-  html.find(".crows-miasma-apply-effect-btn").click(async (ev) => {
-    ev.preventDefault();
-    const btn = $(ev.currentTarget);
-    const actorId = btn.data("actorId");
-    const actor = (message.speaker?.token ? game.scenes.get(message.speaker.scene)?.tokens.get(message.speaker.token)?.actor : game.actors.get(actorId));
-    if (!actor) {
-      ui.notifications.error("Actor not found.");
-      return;
-    }
-    if (!actor.isOwner && !game.user.isGM) {
-      ui.notifications.warn("You do not have permission for this actor.");
-      return;
-    }
-
-    const title = btn.data("title");
-    const firstEffect = decodeURIComponent(btn.data("first") || "");
-    const secondEffect = decodeURIComponent(btn.data("second") || "");
-    const rollTotal = parseInt(btn.data("roll"), 10) || 1;
-
-    await actor.addMiasmaEffect({ title, firstEffect, secondEffect, rollTotal });
-    ui.notifications.info(`Added "${title}" to ${actor.name}'s active Miasma effects.`);
-    btn.prop("disabled", true).html(`<i class="fas fa-check"></i> Added to Character Sheet`);
-  });
+  // Older effect cards have no durable application history. Do not replay them.
+  html.find(".crows-miasma-apply-effect-btn").prop("disabled", true)
+    .text("Older result: check the sheet and add manually");
 
   // Interactive Chat Handler: Apply Damage to Target Dialog
   html.find(".crows-apply-damage-btn").click(async (ev) => {

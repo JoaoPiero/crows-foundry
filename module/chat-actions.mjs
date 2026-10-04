@@ -1,5 +1,5 @@
 import { expertisePools, expertisePool, expertiseLabel, setExpertiseUses, spendChatExpertise } from "./expertise-pools.mjs";
-import { rollMiasmaEffect } from "./miasma.mjs";
+import { rollMiasmaEffect, MIASMA_FINAL_RESULT } from "./miasma.mjs";
 import { CHAT_SCOPE, getRollState, renderRollState, renderUndoExpertise, renderReviewActions, resolveActor, damageSnapshot, escapeHTML } from "./chat-state.mjs";
 import { rollUsageDice } from "./usage-dice.mjs";
 import { enqueueAction } from "./action-queue.mjs";
@@ -160,6 +160,12 @@ export class CrowsChatActions {
       key = `damage:${request.targetUuid}`;
       const allocation = allocationForActor(target, request.allocation);
       apply = () => target.applyAllocatedDamage(allocation);
+    } else if (request.action === "miasma-effect") {
+      if (!owns(actor) || actor.type !== "crow" || state.kind !== "miasma-effect"
+        || !state.effect || !Number.isFinite(state.total) || state.total >= MIASMA_FINAL_RESULT)
+        throw new Error("This Miasma effect is no longer available.");
+      key = "miasma-effect";
+      apply = () => actor.addMiasmaEffect({ ...state.effect, rollTotal: state.total });
     } else if (["gain", "clear"].includes(request.action)) {
       if (!owns(actor) || state.kind !== "miasma" || (request.action === "gain" ? state.tier !== 1 : state.tier !== 3))
         throw new Error("This Miasma action is no longer available.");
