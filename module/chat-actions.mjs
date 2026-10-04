@@ -271,8 +271,8 @@ export class CrowsChatActions {
       const target = await resolveActor(targetUuid);
       if (!target?.isOwner) throw new Error("You do not own this target.");
       const snapshot = damageSnapshot(target);
-      const amount = (state.special && !state.expertise ? state.special : state.outcomes[state.tier]).numericDamage;
-      return target.openDamageAllocationDialog(amount, { commit: allocation => this.request({
+      const outcome = state.special && !state.expertise ? state.special : state.outcomes[state.tier];
+      return target.openDamageAllocationDialog(outcome.numericDamage, { piercing: !!outcome.piercing, commit: allocation => this.request({
         messageId: message.id, action: "damage", targetUuid, snapshot, revision: state.revision, allocation
       }) });
     }

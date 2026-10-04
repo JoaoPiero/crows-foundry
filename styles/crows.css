@@ -4501,6 +4501,15 @@
   opacity: 0.5;
 }
 
+.piercing-notice {
+  background: rgba(220, 38, 38, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+}
+
 .btn-clear-temp-modal {
   font-size: 0.7rem;
   background: rgba(239, 68, 68, 0.2);

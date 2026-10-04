@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Piercing damage ("P dam") is labelled on roll cards, and its damage dialog starts with armor and temporary AD unchecked.
+- Damage written with dice ("2d6 dam") is no longer applied as a flat number; roll it and enter the total.
+
 ## 0.2.3 — prepared
 
 Requires Foundry 14. Pair with Crows PDF Importer v0.1.2 for structured NPC speed imports. No PDFs or extracted game content are bundled.

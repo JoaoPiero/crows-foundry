@@ -4,7 +4,7 @@ import { damageSnapshot } from "../chat-state.mjs";
 import { CrowsChatActions } from "../chat-actions.mjs";
 
 /** Presentation only; allocation and writes are shared with other entry points. */
-export async function openDamageAllocationDialog(initialDamage = 1, { commit } = {}) {
+export async function openDamageAllocationDialog(initialDamage = 1, { commit, piercing = false } = {}) {
     const isCrow = this.type === "crow";
     const hasWounds = woundCapacity(this) > 0;
     const system = this.system;
@@ -27,12 +27,13 @@ export async function openDamageAllocationDialog(initialDamage = 1, { commit } =
           ad: currentAD,
           maxAD: maxAD,
           active: isActive,
-          enabled: isActive && currentAD > 0
+          // Piercing damage ignores AD; the Ref can still re-enable a source.
+          enabled: isActive && currentAD > 0 && !piercing
         });
       }
     }
 
-    let useTempAD = (Number(system.tempAD) || 0) > 0;
+    let useTempAD = (Number(system.tempAD) || 0) > 0 && !piercing;
 
     let snapshot;
     const renderDialogContent = () => {
@@ -100,6 +101,8 @@ export async function openDamageAllocationDialog(initialDamage = 1, { commit } =
             </div>
             ` : ''}
           </div>
+
+          ${piercing ? `<p class="piercing-notice"><i class="fas fa-crosshairs"></i> <strong>Piercing damage</strong> ignores AD. Armor and temporary AD start unchecked.</p>` : ""}
 
           <!-- Reorderable AD Priority List -->
           <div class="ad-section-title flexrow">

@@ -35,8 +35,25 @@ test("weapon damage displays and applies the same selected characteristic, prese
     assert.equal(result.amount, amount);
     assert.match(result.display, new RegExp(`<strong>${amount} Damage</strong>`));
   }
-  assert.deepEqual(weaponDamage("Push 2 spaces", chars), { amount: 0, display: "Push 2 spaces" });
-  assert.equal(weaponDamage("6 damage (Bleed)", chars).display, "<strong>6 Damage</strong> (Bleed)");
+  assert.deepEqual(weaponDamage("Push 2 spaces", chars), { amount: 0, display: "Push 2 spaces", piercing: false });
+  assert.equal(weaponDamage("6 damage (Bleed)", chars).display, "<strong>6 Damage</strong> (Bleed)");});
+
+test("dice amounts stay manual and piercing damage is flagged", () => {
+  const chars = { strength: 2, agility: 1, mind: 0 };
+  for (const text of ["2d6 dam", "1d6 P damage", "1d10 + S dam", "3d6 P dam"]) {
+    const result = weaponDamage(text, chars);
+    assert.equal(result.amount, 0, text);
+    assert.equal(result.display, text);
+  }
+  assert.equal(weaponDamage("1d6 P damage", chars).piercing, true);
+  const flat = weaponDamage("3 P dam", chars);
+  assert.deepEqual([flat.amount, flat.piercing], [3, true]);
+  assert.equal(flat.display, "<strong>3 Piercing Damage</strong>");
+  const formula = weaponDamage("2 + S P dam", chars);
+  assert.deepEqual([formula.amount, formula.piercing], [4, true]);
+  assert.match(formula.display, /^<strong>4 Piercing Damage<\/strong> <span/);
+  assert.equal(weaponDamage("6 dam; weakened", chars).piercing, false);
+  assert.equal(weaponDamage("Push 2 spaces", chars).piercing, false);
 });
 
 test("placement rejects unknown, zero, overflow, and oversized magic anchors consistently", () => {

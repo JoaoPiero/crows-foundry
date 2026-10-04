@@ -30,6 +30,8 @@ The rolling player doesn't gain permission to change an enemy. The target's owne
 
 For **Crows**, wounds mark backpack slots. For **Human or Animal NPCs**, they use the actor's configured inventory capacity: set **Type** to Human or Animal and configure **Slots**. Other NPC types don't use that same slot-wound model. Overflow damage fills available wound slots from the highest slot downward, skipping slots already wounded. An occupied wounded slot reduces the displayed speed; the sheet also calculates the death state.
 
+**Piercing damage** ("3 P dam") is labelled on the card, and the dialog opens with armor and temporary AD unchecked so the damage goes straight to Stamina. Damage written with dice ("2d6 dam") isn't applied automatically: roll it, then enter the total in the dialog from the target's sheet.
+
 **Manual:** healing, choosing a different wound location, special damage rules, and the consequences of death. Move a wound by clearing its old slot and marking another. Editing a Stamina field isn't the same as using the damage dialog and doesn't create overflow wounds.
 
 Armor must be active to contribute AD. A Crow's shield must be in a hand; moving it to the backpack, belt, or storage removes its contribution. After returning it to a hand, enable **Worn** again. Use **Shield (hand only)** for a custom or renamed shield. Human/Animal NPC inventory doesn't have the Crow's separate hand layout, so review their equipped shield yourself.

@@ -14,7 +14,7 @@ export function prepareWeaponAttack(actor, item, { tier, isCrit = false, isDoom 
   const damage = weaponDamage(rawDamage, actor.system?.characteristics, charKey);
   return { tierTitle, tierClass,
     damageDesc: rawDamage ? damage.display : (isCrit ? "Full Damage" : `Tier ${tier} Damage`),
-    numericDamage: damage.amount };
+    numericDamage: damage.amount, piercing: damage.piercing };
 }
 
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g,
@@ -130,8 +130,9 @@ export async function rollStatBlockAttack(actor, attack, { circumstance = "stand
   const { roll, tier, isCrit, isDoom } = await rollPowerRoll({ formula, circumstance });
   const outcomes = Object.fromEntries([1, 2, 3].map(t => {
     const text = t === 3 ? attack.system.tier3Damage : t === 2 ? attack.system.tier2Damage : "Miss";
+    const damage = t >= 2 ? weaponDamage(text, actor.system?.characteristics) : { amount: 0, piercing: false };
     return [t, { tierTitle: `Tier ${t}`, tierClass: t === 3 ? "crit" : t === 2 ? "success" : "failure",
-      damageDesc: text, numericDamage: t >= 2 ? weaponDamage(text, actor.system?.characteristics).amount : 0 }];
+      damageDesc: text, numericDamage: damage.amount, piercing: damage.piercing }];
   }));
   const state = createRollState(actor, { kind: "attack", itemUuid: attack.uuid,
     title: `${actor.name} uses ${attack.name}`, tier, isDoom, total: roll.total, formula: roll.result, outcomes,

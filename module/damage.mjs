@@ -1,10 +1,19 @@
 import { activeDefense, woundCapacity } from "./equipment-rules.mjs";
 
+/** Piercing damage ignores AD: "3 P dam", "2 + S P damage" or "piercing". */
+export function isPiercingDamage(text) {
+  return /\bP\s+(?:dam|damage)\b|\bpiercing\b/i.test(String(text ?? ""));
+}
+
 /** One interpretation supplies both the displayed damage and its numeric application. */
 export function weaponDamage(raw, characteristics = {}, selected = "strength") {
-  if (!raw) return { amount: 0, display: raw || "No Damage" };
-  if (typeof raw === "number") return { amount: raw, display: raw };
+  if (!raw) return { amount: 0, display: raw || "No Damage", piercing: false };
+  if (typeof raw === "number") return { amount: raw, display: raw, piercing: false };
   const text = String(raw);
+  const piercing = isPiercingDamage(text);
+  const label = piercing ? "Piercing Damage" : "Damage";
+  // Dice amounts are rolled by the Ref; a flat reading of "2d6" would apply 2.
+  if (/\b\d*d\d+\b/i.test(text)) return { amount: 0, display: text, piercing };
   const match = text.match(/(\d+)\s*\+\s*(a\s+or\s+s|s\s+or\s+a|strength|agility|mind|str|agi|mnd|[sam])\b/i);
   if (match) {
     const ref = match[2].toLowerCase().replace(/\s+/g, " ");
@@ -14,13 +23,13 @@ export function weaponDamage(raw, characteristics = {}, selected = "strength") {
         : Math.max(characteristics.agility ?? 0, characteristics.strength ?? 0)
       : characteristics[keys[ref] ?? ref] ?? 0;
     const amount = Math.max(0, Number(match[1]) + bonus);
-    const rest = text.replace(match[0], "").replace(/\b(dam|damage)\b/i, "").trim();
-    return { amount, display: `<strong>${amount} Damage</strong>${rest ? ` ${rest}` : ""} <span class="formula" style="font-size: 0.85em; opacity: 0.85;">(${match[0].trim()})</span>` };
+    const rest = text.replace(match[0], "").replace(/\b(?:P\s+)?(dam|damage)\b/i, "").trim();
+    return { amount, piercing, display: `<strong>${amount} ${label}</strong>${rest ? ` ${rest}` : ""} <span class="formula" style="font-size: 0.85em; opacity: 0.85;">(${match[0].trim()})</span>` };
   }
-  const flat = text.match(/^(\d+)(\s*damage|\s*dam)?(.*)$/i);
-  if (flat) return { amount: Number(flat[1]), display: `<strong>${flat[1]} Damage</strong>${flat[3].trim() ? ` ${flat[3].trim()}` : ""}` };
+  const flat = text.match(/^(\d+)(?:\s*P(?=\s+dam))?(\s*damage|\s*dam)?(.*)$/i);
+  if (flat) return { amount: Number(flat[1]), piercing, display: `<strong>${flat[1]} ${label}</strong>${flat[3].trim() ? ` ${flat[3].trim()}` : ""}` };
   // Preserve reference text; numbers embedded in prose are not damage formulas.
-  return { amount: 0, display: text };
+  return { amount: 0, display: text, piercing };
 }
 
 /** Pure allocation shared by previews and automatic damage. Sources are in Ref-selected order. */

@@ -46,7 +46,7 @@ export function renderRollState(state) {
       const saved = target && state.actions[`damage:${target.uuid}`];
       const applied = saved?.status !== "cancelled" && saved;
       actions += `<button type="button" class="crows-state-action crows-action-damage" data-action="damage" data-target-index="${target ? index : -1}" ${applied ? "disabled" : ""}>
-        ${applied ? escapeHTML(`${applied.status}${applied.damageTotal != null ? ` (${applied.damageTotal} damage)` : ""}`) : `Apply ${outcome.numericDamage} Damage to ${escapeHTML(target?.name ?? "Target")}`}</button>`;
+        ${applied ? escapeHTML(`${applied.status}${applied.damageTotal != null ? ` (${applied.damageTotal} damage)` : ""}`) : `Apply ${outcome.numericDamage}${outcome.piercing ? " Piercing" : ""} Damage to ${escapeHTML(target?.name ?? "Target")}`}</button>`;
     }
   }
   actions += renderUndoExpertise(state);

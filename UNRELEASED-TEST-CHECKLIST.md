@@ -66,6 +66,10 @@ Use a Ref, an ordinary Player, and a Trusted Player in separate sessions. Give p
 - [ ] Use Miasma chat controls with the actor sheet closed, then reopen it. Cruelty/effect results remain correct. Cast a spell and run Chaos: reminders and results still appear after the shared-code refactor.
 - [ ] Keep affected sheets open in two clients while updating items/resources. Both refresh to current values without repeated disruptive rerenders or lost input.
 
+## 6a. Code review fixes (2026-10-03)
+
+- [ ] Roll an NPC stat-block attack with "P dam": the card says Piercing, and its damage dialog opens with armor and temporary AD unchecked. Check an attack whose damage uses dice: the card shows the text without an apply button.
+
 ## 7. Release preparation and final sign-off
 
 - [ ] Run `node --test tests/*.test.mjs` and `python -m unittest discover -s tests -p test_release_package.py` on the final candidate. Record totals, explain any skips, and resolve failures.
