@@ -40,12 +40,13 @@ test("all allowed characteristic assignments have the correct spread and preserv
   assert.throws(() => assignCharacteristics(background, "mind", "focused", "mind"));
 });
 
-test("starting kit retains quantities, distinct lore subjects, expertise pools, and background gold", () => {
+test("starting kit retains quantities, distinct lore subjects, expertise training and shared Effort, and background gold", () => {
   const input = fixtures(), original = structuredClone(input), plan = buildCrowPlan(input);
   assert.deepEqual(input, original, "planning must not mutate source packs");
   assert.equal(plan.gold, 61);
   assert.equal(plan.crow.system.coins, 0, "gold is represented once in equipment");
-  assert.deepEqual(plan.crow.system.expertises.handlePet, { value: 2, max: 2 });
+  assert.deepEqual(plan.crow.system.expertises.handlePet, { trained: true });
+  assert.deepEqual(plan.crow.system.effort, { value: 2, max: 2 });
   assert.equal(plan.crow.items.filter(i => i.name === "Ration").length, 2);
   assert.equal(plan.crow.items.find(i => i.name === "Knife").system.quantity, 2);
   assert.deepEqual(plan.crow.items.filter(i => i.name === "Lore Book").map(i => i.flags[CREATOR_SCOPE].kitNote), ["Subject A", "Subject B"]);
@@ -60,6 +61,16 @@ test("invalid choices and missing content cannot produce a partial crow plan", (
   assert.throws(() => buildCrowPlan({ ...fixtures(), equipment: [] }), /Missing equipment/);
   assert.throws(() => buildCrowPlan({ ...fixtures(), draft: { ...draft, connection: "unknown" } }), /benefit/);
   assert.throws(() => buildCrowPlan({ ...fixtures(), draft: { ...draft, name: " " } }), /name/);
+});
+
+test("the printed Noble Magical Lore trains supported Magic Lore and unknown expertise names cannot disappear silently", () => {
+  const input = fixtures();
+  input.background.expertises = [{ name: "Magical Lore" }, { name: "  Magic  Lore " }];
+  const { crow } = buildCrowPlan(input);
+  assert.deepEqual(crow.system.expertises, { magicLore: { trained: true } });
+  assert.equal(input.background.expertises[0].name, "Magical Lore");
+  input.background.expertises = [{ name: "Unrecognized Lore" }];
+  assert.throws(() => buildCrowPlan(input), /Unknown starting expertise/);
 });
 
 test("biography escapes text supplied by players", () => {

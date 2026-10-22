@@ -1,3 +1,4 @@
+{{#if item.wearable}}<span class="wearable-badge" title="Eligible for a shared magic slot">Wearable</span>{{/if}}
 {{#if item.system.contentsType}}
 <div class="inventory-card-controls supply-controls {{#if (gt item.system.contentsQuantity item.system.contentsMax)}}over-capacity{{/if}}" data-item-id="{{item._id}}">
   <label>{{#if (eq item.system.contentsType "gold")}}Gold{{else}}{{#if (eq item.system.contentsType "arrows")}}Arrows{{else}}Bolts{{/if}}{{/if}}</label>

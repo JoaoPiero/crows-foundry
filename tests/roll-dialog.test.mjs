@@ -47,6 +47,7 @@ test("every power-roll dialog offers all circumstances and applies the checked o
         const html = { find: selector => ({ val: () => {
           if (selector === 'input[name="circumstance"]:checked') return circumstance;
           if (selector === "#attack-char") return "mind";
+          if (selector === '[name="spellRank"]') return "";
           if (/modifier|mod/.test(selector)) return "-1";
           assert.fail(`Unexpected selector: ${selector}`);
         } }) };

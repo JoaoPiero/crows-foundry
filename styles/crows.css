@@ -201,6 +201,13 @@
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 
+.crows.sheet.actor .profile-column {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 110px;
+  gap: 8px;
+}
+
 .crows.sheet.actor .profile-container {
   position: relative;
   flex: 0 0 110px;
@@ -353,30 +360,6 @@
   transition: all 0.2s ease;
 }
 
-.crows.sheet.actor .resource-card.armor-ad.clickable {
-  cursor: pointer;
-  position: relative;
-}
-
-.crows.sheet.actor .resource-card.armor-ad.clickable:hover {
-  border-color: #60a5fa;
-  background: rgba(59, 130, 246, 0.18);
-  box-shadow: 0 0 12px rgba(59, 130, 246, 0.35);
-  transform: translateY(-1px);
-}
-
-.crows.sheet.actor .resource-card.armor-ad .mini-cog {
-  font-size: 0.65rem;
-  opacity: 0.6;
-  margin-left: 3px;
-  transition: transform 0.2s ease;
-}
-
-.crows.sheet.actor .resource-card.armor-ad.clickable:hover .mini-cog {
-  opacity: 1;
-  transform: rotate(30deg);
-}
-
 .crows.sheet.actor .resource-card.wounds {
   border-color: rgba(239, 68, 68, 0.4);
   background: rgba(239, 68, 68, 0.06);
@@ -442,6 +425,162 @@
   padding: 1px 5px;
   border-radius: 4px;
   margin-left: 6px;
+}
+
+/* Crow resources and temporary Effort */
+.crows.sheet.actor .crows-actor-sheet .header-fields {
+  min-width: 0;
+  container: crow-header / inline-size;
+}
+
+.crows.sheet.actor .crows-actor-sheet .resources {
+  display: grid;
+  grid-template-columns: 1.1fr 1.1fr 1fr 1fr 0.8fr 1.25fr;
+}
+
+@container crow-header (max-width: 56rem) {
+  .crows.sheet.actor .crows-actor-sheet .resources {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.crows.sheet.actor .crows-actor-sheet .resource-card {
+  min-width: 0;
+}
+
+.crows.sheet.actor .crows-actor-sheet .cruelty-actions {
+  flex: 0 0 auto;
+}
+
+.crows.sheet.actor .resource-card.effort {
+  border-color: rgba(196, 181, 253, 0.4);
+  background: rgba(167, 139, 250, 0.08);
+}
+
+.crows.sheet.actor .resource-card.effort .resource-label,
+.crows.sheet.actor .resource-card.effort .stat-highlight {
+  color: #ddd6fe;
+}
+
+.crows.sheet.actor .effort-maximum {
+  color: #c4b5fd;
+  font-weight: 500;
+}
+
+.crows.sheet.actor .resource-card.effort .resource-content,
+.crows.sheet.actor .resource-card.armor-ad .resource-content {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+}
+
+.crows.sheet.actor .resource-manage,
+.crows.sheet.actor .portrait-rest {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  min-height: 24px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid #64748b;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25);
+  color: #e2e8f0;
+  font-size: 0.75rem;
+  line-height: 1;
+  box-shadow: none;
+}
+
+.crows.sheet.actor .resource-manage i,
+.crows.sheet.actor .portrait-rest i {
+  margin: 0;
+}
+
+.crows.sheet.actor .resource-manage:hover,
+.crows.sheet.actor .portrait-rest:hover {
+  background: #334155;
+  border-color: #93c5fd;
+  color: #fff;
+}
+
+.crows.sheet.actor .resource-manage:focus-visible,
+.crows.sheet.actor .portrait-rest:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.crows.sheet.actor .portrait-rest {
+  width: 100%;
+  height: auto;
+  min-height: 30px;
+  padding: 5px 8px;
+  gap: 6px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.crows.sheet.actor .effort-grant-strip {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+
+.crows.sheet.actor .effort-strip-label {
+  flex: 0 0 auto;
+  color: #c4b5fd;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.crows.sheet.actor .effort-grant-chips {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-height: 6rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crows.sheet.actor .effort-grant-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-left: 2px solid #a78bfa;
+  border-radius: 3px;
+  background: rgba(167, 139, 250, 0.08);
+  color: #e5e7eb;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.crows.sheet.actor .effort-chip-source {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.crows.sheet.actor .effort-chip-source strong {
+  color: #ddd6fe;
+  font-variant-numeric: tabular-nums;
+}
+
+.crows.sheet.actor .effort-chip-restriction {
+  color: #b9b2cc;
+  font-size: 0.7rem;
 }
 
 /* Characteristics Spread */
@@ -1789,6 +1928,15 @@
 .magic-slots-list {
   gap: 6px;
 }
+
+.crows .wearable-allowance { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+.crows .wearable-allowance label { display: flex; align-items: center; gap: 6px; }
+.crows .wearable-allowance input { width: 58px; }
+.crows .wearable-hint { font-size: 0.8rem; line-height: 1.4; margin: 6px 0; }
+.crows .wearable-warning { padding: 8px; border: 1px solid #d97706; border-radius: 4px; background: #451a03; color: #fef3c7; font-size: 0.85rem; line-height: 1.4; }
+.crows .wearable-review, .crows .wearable-badge { color: #c084fc; font-size: 0.75rem; }
+.crows .npc-wearables .magic-slots-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.crows .npc-wearables .magic-slot { min-width: 0; }
 
 .magic-slot {
   min-height: 48px;
@@ -3167,6 +3315,9 @@
 /* Settings Drawer */
 .timer-settings-drawer {
   display: none;
+  max-height: clamp(100px, calc(100vh - 500px), 320px);
+  overflow-y: auto;
+  scrollbar-width: thin;
   padding: 8px 10px;
   background: #0f172a;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -3195,8 +3346,29 @@
   gap: 2px;
 }
 
+.timer-settings-drawer .timer-preset-setting .btn-group {
+  display: flex;
+  flex-wrap: nowrap;
+  margin-top: 3px;
+}
+
+.timer-settings-drawer .timer-preset-setting button {
+  white-space: nowrap;
+}
+
+.timer-settings-drawer .settings-group > input {
+  flex: 0 0 42px;
+  min-width: 0;
+  width: 42px !important;
+}
+
+.timer-settings-drawer .settings-group > button {
+  flex: 0 0 30px;
+}
+
 .btn-preset,
 .btn-en,
+.btn-apply-en,
 .btn-apply-turn {
   font-size: 0.68rem;
   padding: 2px 5px;
@@ -3211,6 +3383,7 @@
 .btn-en.active,
 .btn-preset:hover,
 .btn-en:hover,
+.btn-apply-en:hover,
 .btn-apply-turn:hover {
   background: #3b82f6;
   border-color: #60a5fa;
@@ -5057,7 +5230,6 @@
 
 .crows.sheet.monster .stat-group.highlight-ad label {
   color: #93c5fd;
-  cursor: pointer;
 }
 
 .crows.sheet.monster .ad-display {
@@ -5522,6 +5694,196 @@
   cursor: not-allowed !important;
   box-shadow: none !important;
 }
+.crows .crows-effort-panel {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  margin: 6px 0;
+  border: 1px solid #64748b;
+  border-radius: 5px;
+  background: #172033;
+  color: #f1f5f9;
+  font-size: 0.85rem;
+}
+.crows .crows-effort-panel .effort-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.crows .crows-effort-panel button {
+  width: auto;
+  padding: 2px 8px;
+  color: #f1f5f9;
+  background: #334155;
+  border: 1px solid #94a3b8;
+  line-height: 1.5;
+}
+.crows .crows-effort-panel p { margin: 5px 0 0; }
+.crows .expertise-name input[type="checkbox"] { flex: 0 0 auto; width: 18px; height: 18px; }
+.crows-effort-dialog .window-content,
+.crows-rest-dialog .window-content { max-height: 85vh; }
+.crows-effort-dialog .dialog-buttons:empty,
+.crows-rest-dialog .dialog-buttons:empty { display: none; }
+.crows-effort-editor { gap: 18px; }
+.crows-effort-editor h3,
+.crows-rest-form h3 {
+  margin: 0 0 12px;
+  border: 0;
+  color: #c4b5fd;
+  font-size: 1rem;
+}
+.crows-effort-editor .effort-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* Foundry's legacy fixed field height clips padded controls at larger text sizes. */
+.crows-effort-editor input,
+.crows-effort-editor select,
+.crows-rest-form select {
+  height: auto;
+  min-height: calc(1.4em + 14px);
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+.crows-effort-editor label,
+.crows-rest-form label {
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.crows-effort-editor .effort-hint { color: #aebdd0; font-size: 0.78rem; }
+.crows-effort-editor .effort-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.crows-effort-editor .effort-list-heading h3 { margin: 0; }
+.crows-effort-editor .effort-grants {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 340px;
+  max-height: min(340px, 42vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+}
+.crows-effort-editor .effort-grants:empty { display: none; }
+.crows-effort-editor .effort-grant {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px;
+  gap: 10px 12px;
+  padding: 12px;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  background: #172033;
+}
+.crows-effort-editor .effort-grant input,
+.crows-effort-editor .effort-grant select { min-width: 0; }
+.crows-effort-editor .effort-grant-remove { align-self: end; }
+.crows-effort-editor .effort-empty {
+  padding: 20px 12px;
+  border: 1px dashed #64748b;
+  border-radius: 6px;
+  text-align: center;
+  color: #cbd5e1;
+}
+.crows-effort-editor .effort-empty[hidden] { display: none; }
+.crows-effort-editor .effort-book-reference,
+.crows-rest-form .rest-book-reference { margin: 0; color: #aebdd0; font-size: 0.78rem; }
+.crows-effort-editor .effort-editor-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 12px; border-top: 1px solid #475569; }
+.crows-effort-editor .effort-editor-actions { display: flex; gap: 8px; margin-left: auto; }
+/* These actions live inside the form, outside Foundry's dialog footer. */
+.crows-effort-editor button,
+.crows-rest-form button {
+  width: auto;
+  height: auto;
+  min-height: 32px;
+  padding: 5px 12px;
+  background: #1e293b;
+  border: 1px solid #64748b;
+  color: #f1f5f9;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.crows-effort-editor button:hover:not(:disabled),
+.crows-rest-form button:hover:not(:disabled) {
+  background: #334155;
+  border-color: #93c5fd;
+  color: #ffffff;
+}
+.crows-effort-editor button:focus-visible,
+.crows-rest-form button:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.crows-effort-editor [data-save],
+.crows-rest-form [data-complete-rest] { background: #1e3a8a; border-color: #60a5fa; }
+.crows-effort-editor [data-save]:hover:not(:disabled),
+.crows-rest-form [data-complete-rest]:hover:not(:disabled) { background: #1d4ed8; }
+.crows-effort-editor button:disabled,
+.crows-rest-form button:disabled { background: #1e293b; color: #aebdd0; border-color: #475569; cursor: wait; }
+.crows-effort-editor [data-error],
+.crows-rest-form [data-error] { color: #fca5a5; }
+.crows-rest-form { gap: 14px; }
+.crows-rest-form > * { flex: 0 0 auto; }
+.crows-rest-form p { margin: 0; }
+.crows-rest-form h3 { margin-bottom: 8px; }
+.crows-rest-form .rest-location { display: flex; flex-direction: column; gap: 10px; }
+.crows-rest-form .rest-choice {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  background: #172033;
+  color: #f1f5f9;
+  cursor: pointer;
+}
+.crows-rest-form .rest-choice:has(input:checked) { border-color: #a78bfa; background: #25233b; }
+.crows-rest-form .rest-choice:focus-within { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.crows-rest-form .rest-choice input { flex: 0 0 auto; margin: 0; }
+.crows-rest-form .rest-choice span { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.crows-rest-form .rest-choice small,
+.crows-rest-form .rest-hint { color: #aebdd0; font-size: 0.78rem; font-weight: normal; }
+.crows-rest-form .rest-wounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-top: 8px; }
+.crows-rest-form .rest-gear { display: flex; flex-direction: column; gap: 6px; max-height: 160px; overflow-y: auto; margin-top: 8px; padding: 2px; }
+.crows-rest-form .rest-preview { background: rgba(167, 139, 250, 0.08); border-left: 3px solid #a78bfa; padding: 10px 12px; }
+.crows-rest-form .rest-preview ul { margin: 0; padding-left: 18px; color: #e2e8f0; font-size: 0.8rem; line-height: 1.5; }
+.crows-rest-form .rest-warning { padding: 10px 12px; border: 1px solid #a16207; border-radius: 6px; background: #422f12; color: #fde68a; }
+.crows-rest-form .rest-footer { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid #475569; }
+/* Effect cards also appear in saved chat, outside the standard roll-card wrapper. */
+.miasma-effect-card .crows-state-action {
+  width: 100%;
+  height: auto;
+  padding: 6px 10px;
+  border: 1px solid #a855f7;
+  border-radius: 4px;
+  background: #581c87;
+  color: #f3e8ff;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: normal;
+  cursor: pointer;
+}
+.miasma-effect-card .crows-state-action:hover:not(:disabled) {
+  background: #6b21a8;
+  border-color: #c084fc;
+  color: #ffffff;
+}
+.miasma-effect-card .crows-state-action:focus-visible {
+  outline: 2px solid #e9d5ff;
+  outline-offset: 2px;
+}
+.miasma-effect-card .crows-state-action:disabled {
+  background: #2b2038;
+  border-color: #6b567e;
+  color: #cbd5e1;
+  opacity: 1;
+  cursor: default;
+  box-shadow: none;
+}
 .crows-roll-card .weapon-meta {
   font-size: 0.8rem;
   color: #94a3b8;
@@ -5865,16 +6227,30 @@ button.item-cast:active {
 .crows-monster-sheet .wound-toggle:disabled { cursor: default; }
 .crows.sheet.monster .npc-panel-layout { height: 100%; min-height: 0; overflow: hidden; }
 .crows.sheet.monster .npc-panel-layout .npc-identity { flex: 0 0 auto; min-height: 0; padding: 8px 12px; margin-bottom: 10px; }
-.crows.sheet.monster .npc-identity .profile-container { flex: 0 0 48px; height: 48px; }
-.crows.sheet.monster .npc-identity .profile-img { width: 48px; height: 48px; }
+.crows.sheet.monster .npc-identity .profile-column { flex: 0 0 max(72px, 4rem); align-items: center; gap: 6px; }
+.crows.sheet.monster .npc-identity .profile-container { flex: 0 0 64px; width: 64px; height: 64px; }
+.crows.sheet.monster .npc-identity .profile-img { width: 64px; height: 64px; }
+.crows.sheet.monster .npc-identity .header-fields { min-width: 0; }
 .crows.sheet.monster .npc-identity .charname { margin: 0; height: auto; }
+.crows.sheet.monster .npc-identity .charname input { margin: 8px 0; }
 .crows.sheet.monster .npc-panels { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; flex: 1; min-height: 0; overflow: hidden; }
 .crows.sheet.monster .npc-sidebar { min-height: 0; overflow-y: auto; padding-right: 10px; border-right: 1px solid #475569; }
 .crows.sheet.monster .npc-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .crows.sheet.monster .npc-main > .sheet-tabs { flex: 0 0 auto; margin: 0 0 10px; }
 .crows.sheet.monster .npc-main > .sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
 .crows.sheet.monster .npc-main .tab > .inventory-section { flex: 0 0 auto; margin-bottom: 16px; }
-.crows.sheet.monster .npc-sidebar .npc-vitals { grid-template-columns: 2fr 1fr; }
+.crows.sheet.monster .npc-sidebar .npc-vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.crows.sheet.monster .npc-vitals .stamina-group { grid-column: 1 / -1; }
+.crows.sheet.monster .npc-vitals .stamina-input-wrap { justify-content: center; }
+.crows.sheet.monster .npc-vitals .stamina-input-wrap > * { flex: 0 0 auto; }
+.crows.sheet.monster .npc-vitals .stamina-input-wrap input { height: auto; min-height: 28px; line-height: 1.4; }
+.crows.sheet.monster .npc-vital-value { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; }
+.crows.sheet.monster .npc-vitals .effort { border-color: rgba(196, 181, 253, 0.4); background: rgba(167, 139, 250, 0.08); }
+.crows.sheet.monster .npc-vitals .effort label,
+.crows.sheet.monster .npc-vitals .effort .stat-highlight { color: #ddd6fe; }
+.crows.sheet.monster .npc-sidebar .effort-grant-strip { gap: 6px; }
+.crows.sheet.monster .npc-sidebar .effort-grant-chips { flex-basis: 100%; }
+.crows.sheet.monster .npc-sidebar .effort-grant-chip { width: 100%; }
 .crows.sheet.monster .npc-sidebar .npc-secondary-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .crows.sheet.monster .npc-sidebar .npc-identity-stats { grid-template-columns: 1.5fr 1fr .7fr; margin-bottom: 16px; }
 .crows.sheet.monster .npc-sidebar .stat-group { min-width: 0; padding: 5px; }
@@ -5882,7 +6258,7 @@ button.item-cast:active {
 .crows.sheet.monster .npc-sidebar .stamina-input-wrap input { width: 54px; }
 .crows.sheet.monster .npc-sidebar .characteristics { gap: 5px; margin: 8px 0; }
 .crows.sheet.monster .npc-sidebar .characteristic { min-width: 0; padding: 5px; }
-.crows.sheet.monster .npc-sidebar .rollable-characteristic { font-size: .7rem; }
+.crows.sheet.monster .npc-sidebar .rollable-characteristic { font-size: .7rem; flex-wrap: wrap; justify-content: center; max-width: 100%; padding: 1px 0; }
 .crows.sheet.monster .npc-sidebar .npc-expertises .section-header { flex-wrap: wrap; gap: 6px; }
 .crows.sheet.monster .npc-sidebar .npc-expertises .section-header > div { flex: 0 0 100%; gap: 6px; }
 .crows.sheet.monster .npc-sidebar .npc-expertise-card { padding: 8px; }
@@ -5926,3 +6302,5 @@ button.item-cast:active {
 .crows .npc-expertise-editor textarea { display: block; width: 100%; min-height: 70px; margin: 6px 0 12px; }
 .crows .npc-expertise-use-actions { display: flex; gap: 8px; margin: 10px 0; }
 .crows .npc-expertise-editor [data-error] { color: #fca5a5; }
+
+.crows-hourglass-app .timer-en-help { margin: 6px 0; font-size: 11px; line-height: 1.4; color: #cbd5e1; }

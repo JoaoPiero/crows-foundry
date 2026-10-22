@@ -1,9 +1,11 @@
-import { expertisePools, expertisePool, expertiseLabel, setExpertiseUses, spendChatExpertise } from "./expertise-pools.mjs";
+import { expertisePools, expertiseLabel, spendChatExpertise } from "./expertise-pools.mjs";
+import { effortSources, effortSnapshot, effortSpendPlan, refundEffort, editEffortPlan, restEffortPlan } from "./effort.mjs";
 import { rollMiasmaEffect, MIASMA_FINAL_RESULT } from "./miasma.mjs";
 import { CHAT_SCOPE, getRollState, renderRollState, renderUndoExpertise, renderReviewActions, resolveActor, damageSnapshot, escapeHTML } from "./chat-state.mjs";
 import { rollUsageDice } from "./usage-dice.mjs";
 import { enqueueAction } from "./action-queue.mjs";
 import { allocationForActor } from "./damage.mjs";
+import { applyRest } from "./rest.mjs";
 
 const SOCKET = `system.${CHAT_SCOPE}`;
 
@@ -44,7 +46,9 @@ export class CrowsChatActions {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(new Error("Chat action timed out. Check the card before retrying."));
+        reject(new Error(request.action === "rest"
+          ? "Rest timed out. Check the character and selected gear before reopening Rest."
+          : "Chat action timed out. Check the card before retrying."));
       }, 30000);
       this.pending.set(id, { resolve, reject, timer });
       game.socket.emit(SOCKET, { channel: "chat-actions", id, userId: game.user.id, request });
@@ -65,6 +69,26 @@ export class CrowsChatActions {
 
   static async perform(request, userId) {
     const requester = game.users.get(userId);
+    if (request.action === "rest") {
+      const actor = await resolveActor(request.actorUuid);
+      if (!requester || !["crow", "monster"].includes(actor?.type)
+        || !(requester.isGM || actor.testUserPermission(requester, "OWNER")))
+        throw new Error("You do not have permission to rest this actor.");
+      return applyRest(actor, request);
+    }
+    if (["effort-edit", "effort-rest", "effort-spend"].includes(request.action)) {
+      const actor = await resolveActor(request.actorUuid);
+      if (!requester || !["crow", "monster"].includes(actor?.type)
+        || !(requester.isGM || actor.testUserPermission(requester, "OWNER")))
+        throw new Error("You do not have permission to change this actor.");
+      if (request.snapshot !== effortSnapshot(actor)) throw new Error("Effort changed. Reopen the Effort controls before trying again.");
+      if (request.action === "effort-spend") return spendChatExpertise(actor, request.key, request.sourceId);
+      const effort = request.action === "effort-rest"
+        ? restEffortPlan(actor, { inMiasma: request.inMiasma === true, goodNight: request.goodNight === true }, foundry.utils.randomID())
+        : editEffortPlan(actor, request.draft);
+      await actor.update({ "system.effort": effort });
+      return { success: true };
+    }
     if (["usage-dice", "allocate-damage"].includes(request.action)) {
       const document = await fromUuid(request.itemUuid ?? request.actorUuid);
       const actor = request.action === "usage-dice" ? document?.parent : document;
@@ -110,20 +134,21 @@ export class CrowsChatActions {
     }
     const actor = await resolveActor(state.actorUuid);
     const owns = document => document && (user.isGM || document.testUserPermission(user, "OWNER"));
-    let key, apply;
+    let key, apply, spendPlan;
+    if (["expertise", "undo-expertise"].includes(request.action) && state.effortRules !== 3)
+      throw new Error("This roll predates shared Effort. Make a new roll, or have the Ref adjust its result manually.");
     if (request.action === "expertise") {
       if (!owns(actor) || !state.expertiseAllowed) throw new Error("You do not own this roll's actor.");
       if (state.expertise || state.isDoom || state.tier >= 3
         || Object.values(state.actions).some(action => action.status !== "cancelled"))
         throw new Error("This roll can no longer be upgraded.");
-      const exp = expertisePool(actor, request.key);
-      if (!exp || !(Number(exp.value) > 0)) throw new Error("No expertise uses remain.");
+      spendPlan = effortSpendPlan(actor, request.key, request.sourceId);
       key = "expertise";
       apply = async () => {
-        const result = await spendChatExpertise(actor, request.key);
-        if (!result.success) throw new Error("Could not spend expertise.");
+        const result = await spendChatExpertise(actor, request.key, request.sourceId);
+        if (!result.success) throw new Error("Could not spend Effort.");
         state.tier++;
-        state.expertise = { key: request.key, label: expertiseLabel(actor, request.key, this.expertiseLabels), remaining: result.remaining };
+        state.expertise = { key: request.key, label: expertiseLabel(actor, request.key, this.expertiseLabels), remaining: result.remaining, receipt: result.receipt };
         state.revision++;
         return result;
       };
@@ -133,13 +158,10 @@ export class CrowsChatActions {
       if (!state.expertise || state.actions.expertise?.status !== "applied"
         || Object.values(state.actions).some(action => ["pending", "needs review"].includes(action.status)))
         throw new Error("This expertise cannot be undone until pending actions have been reviewed.");
-      const exp = expertisePool(actor, state.expertise.key);
-      if (!exp) throw new Error("The original actor or expertise is unavailable.");
+      if (!actor) throw new Error("The original actor is unavailable.");
       key = "undo-expertise";
       apply = async () => {
-        const remaining = Math.min(Number(exp.max), Number(exp.value) + 1);
-        if (!Number.isFinite(remaining)) throw new Error("The expertise uses need GM review.");
-        await setExpertiseUses(actor, state.expertise.key, remaining);
+        const { remaining } = await refundEffort(actor, state.expertise.receipt);
         state.tier--;
         state.expertise = null;
         state.actions.expertise.status = "cancelled";
@@ -180,7 +202,7 @@ export class CrowsChatActions {
     let after;
     if (request.action === "expertise") after = { ...before, tier: state.tier + 1,
       expertise: { key: request.key, label: expertiseLabel(actor, request.key, this.expertiseLabels),
-        remaining: Number(expertisePool(actor, request.key).value) - 1 } };
+        remaining: spendPlan.remaining, receipt: spendPlan.receipt } };
     if (request.action === "undo-expertise") after = { ...before, tier: state.tier - 1, expertise: null,
       expertiseUndone: true, expertiseStatus: "cancelled" };
     state.actions[key] = { status: "pending", userId,
@@ -200,6 +222,7 @@ export class CrowsChatActions {
   }
 
   static bind(message, html) {
+    if (getRollState(message)?.effortRules !== 3) html.find('[data-action="expertise"], [data-action="undo-expertise"]').remove();
     // Message content is shared; filter GM controls separately for each viewer.
     if (!game.user.isGM) html.find('[data-action="undo-expertise"]').remove();
     else if (!html.find('[data-action="undo-expertise"]').length) {
@@ -248,18 +271,22 @@ export class CrowsChatActions {
     const actor = await resolveActor(state.actorUuid);
     if (data.action === "expertise") {
       if (!actor?.isOwner) throw new Error("You do not own this roll's actor.");
-      const options = expertisePools(actor).filter(([, exp]) => exp.value > 0);
-      if (!options.length) throw new Error("No expertise uses remain.");
+      const options = expertisePools(actor).flatMap(([key]) => effortSources(actor, key).map(source => ({ key, source })));
+      if (!options.length) throw new Error("No Effort is available for your expertises.");
       return new Dialog({
-        title: "Apply Expertise (+1 Tier)",
-        content: `<form class="crows-dialog-form"><p>Choose an expertise with the Ref.</p><div class="form-group"><select name="expertise">${options.map(([key, exp]) =>
-          `<option value="${escapeHTML(key)}">${escapeHTML(expertiseLabel(actor, key, this.expertiseLabels))} (${exp.value}/${exp.max})</option>`).join("")}</select></div></form>`,
+        title: "Spend 1 Effort (+1 Tier)",
+        content: `<form class="crows-dialog-form"><p>Agree on an applicable expertise with the Ref. Spend 1 Effort for +1 tier (maximum 3).</p><div class="form-group"><select name="expertise">${options.map(({ key, source }, index) =>
+          `<option value="${index}">${escapeHTML(expertiseLabel(actor, key, this.expertiseLabels))} — ${escapeHTML(source.label)} (${source.value} left)</option>`).join("")}</select></div></form>`,
         buttons: {
           apply: {
             icon: '<i class="fas fa-check"></i>',
             label: "Apply",
             callback: async html => {
-              try { await this.request({ messageId: message.id, action: "expertise", key: html.find('[name="expertise"]').val() }); }
+              try {
+                const choice = options[Number(html.find('[name="expertise"]').val())];
+                if (!choice) throw new Error("Choose an expertise and Effort source.");
+                await this.request({ messageId: message.id, action: "expertise", key: choice.key, sourceId: choice.source.id });
+              }
               catch (err) { ui.notifications.warn(err.message); }
             }
           },

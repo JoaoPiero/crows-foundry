@@ -1,23 +1,58 @@
 <form class="{{cssClass}} flexcol crows-monster-sheet npc-panel-layout" autocomplete="off">
   <header class="sheet-header flexrow npc-identity">
-    <div class="profile-container"><img class="profile-img" src="{{actor.img}}" data-edit="img" title="{{actor.name}}" /></div>
+    <div class="profile-column">
+      <div class="profile-container"><img class="profile-img" src="{{actor.img}}" data-edit="img" title="{{actor.name}}" /></div>
+      {{#if editable}}
+      <button type="button" class="portrait-rest" data-effort-action="rest"><i class="fas fa-moon" aria-hidden="true"></i> Rest</button>
+      {{/if}}
+    </div>
     <div class="header-fields"><h1 class="charname"><input name="name" type="text" value="{{actor.name}}" placeholder="NPC Name" /></h1></div>
   </header>
   <div class="npc-panels">
     <aside class="npc-sidebar" aria-label="Stats and expertises">
-      <div class="npc-vitals monster-stats-grid"><div class="stat-group stamina-group flexcol" style="flex: 1.4;">
+      <div class="npc-vitals monster-stats-grid">
+        <div class="stat-group stamina-group flexcol">
           <label><i class="fas fa-heart"></i> Stamina</label>
           <div class="stamina-input-wrap flexrow flex-center">
             <input type="text" name="system.stamina.value" value="{{system.stamina.value}}" data-dtype="Number" title="Current Stamina"/>
             <span class="sep">/</span>
             <input type="text" name="system.stamina.max" value="{{system.stamina.max}}" data-dtype="Number" title="Max Stamina"/>
           </div>
-        </div><div class="stat-group flexcol highlight-ad">
-          <label class="open-ad-manager" title="Click to open AD & Damage Manager"><i class="fas fa-shield-alt"></i> AD</label>
-          <div class="ad-display open-ad-manager" title="Total Active Armor Defense (Click to manage)">
-            <span class="ad-val">{{totalAD}}</span>
+        </div>
+        {{#if system.effort}}
+        <div class="stat-group effort flexcol" aria-label="Normal Effort">
+          <label><i class="fas fa-feather-alt" aria-hidden="true"></i> Effort</label>
+          <div class="npc-vital-value">
+            <span class="stat-highlight" aria-label="{{system.effort.value}} of {{system.effort.max}} normal Effort">{{system.effort.value}} <span class="effort-maximum">/ {{system.effort.max}}</span></span>
+            {{#if editable}}
+            <button type="button" class="resource-manage" data-effort-action="manage" title="Manage Effort" aria-label="Manage Effort"><i class="fas fa-sliders-h" aria-hidden="true"></i></button>
+            {{/if}}
           </div>
-        </div></div>
+        </div>
+        {{/if}}
+        <div class="stat-group flexcol highlight-ad" title="Total Armor Defense absorbing damage before Stamina.">
+          <label><i class="fas fa-shield-alt" aria-hidden="true"></i> AD</label>
+          <div class="npc-vital-value">
+            <span class="stat-highlight">{{totalAD}}</span>
+            {{#if editable}}
+            <button type="button" class="resource-manage open-ad-manager" title="Manage AD" aria-label="Manage AD"><i class="fas fa-sliders-h" aria-hidden="true"></i></button>
+            {{/if}}
+          </div>
+        </div>
+      </div>
+      {{#if effortGrants.length}}
+      <section class="effort-grant-strip" aria-label="Temporary Effort">
+        <span class="effort-strip-label">Temporary Effort</span>
+        <ul class="effort-grant-chips">
+          {{#each effortGrants}}
+          <li class="effort-grant-chip">
+            <span class="effort-chip-source">{{label}} <strong aria-label="{{value}} Effort remaining">{{value}}</strong></span>
+            <span class="effort-chip-restriction">{{#if expertiseLabel}}{{expertiseLabel}} only · temporarily trained{{else}}Any trained expertise{{/if}}</span>
+          </li>
+          {{/each}}
+        </ul>
+      </section>
+      {{/if}}
       <div class="characteristics flexrow">
         <div class="characteristic flexcol">
           <label class="rollable-characteristic" data-char="agility" title="Click to roll 2d10 + Agility">
@@ -63,7 +98,6 @@
           <h3><i class="fas fa-feather-alt"></i> Expertises</h3>
           {{#if editable}}
           <div class="flexrow">
-            <button type="button" data-npc-expertise-action="recover" title="Restore all expertise uses">Recover</button>
             <button type="button" data-npc-expertise-action="add"><i class="fas fa-plus"></i> Add</button>
           </div>
           {{/if}}
@@ -71,7 +105,6 @@
         {{#each system.customExpertises}}
         <div class="npc-expertise-summary" title="{{notes}}">
           <span class="npc-expertise-name">{{name}}</span>
-          <span class="npc-expertise-count" aria-label="{{value}} of {{max}} uses remaining">{{value}} / {{max}}</span>
           {{#if ../editable}}<button type="button" class="npc-expertise-edit" data-npc-expertise-action="edit" data-expertise-id="{{id}}" title="Edit {{name}}" aria-label="Edit {{name}}"><i class="fas fa-pencil-alt"></i></button>{{/if}}
         </div>
         {{else}}
@@ -169,6 +202,36 @@
           <input type="text" name="system.coins" value="{{system.coins}}" data-dtype="Number"/>
           <span class="coin-slots">gc {{#if coinSlots}}({{coinSlots}}s){{/if}}</span>
         </div></div>
+
+      <div class="inventory-zone npc-wearables">
+        <div class="zone-header"><h3><i class="fas fa-ring"></i> Wearable Magic Items</h3></div>
+        <div class="wearable-allowance">
+          <span>{{wearables.wornCount}} worn</span>
+          <label>Allowance <input type="number" name="system.magicItemLimit" value="{{wearables.limit}}" min="0" step="1" title="Normally 3; adjust for this creature with the Ref" /></label>
+        </div>
+        {{#if wearables.overLimit}}<p class="wearable-warning" role="status">{{wearables.warning}}</p>{{/if}}
+        {{#if wearables.reviewCount}}<p class="wearable-warning">{{wearables.reviewCount}} item(s) here need review. Set Wearable on their item sheet or move them to normal inventory; armor belongs in backpack slots.</p>{{/if}}
+        <p class="wearable-hint">Shared slots accept wearable magic accessories, including multiple rings. The Ref decides physical compatibility and this creature's allowance. Exceeding it prevents rest and causes 1d6 wounds each DT.</p>
+        <div class="magic-slots-list">
+          {{#each magicSlots}}
+          <div class="slot-card magic-slot {{#if this.item}}occupied item{{else}}empty{{/if}}" data-slot="{{this.id}}" {{#if this.item}}data-item-id="{{this.item._id}}" draggable="true"{{/if}}>
+            <div class="slot-header flexrow"><span class="slot-tag"><i class="{{this.icon}}"></i> {{this.label}}</span>{{#if this.needsReview}}<span class="wearable-review">Review</span>{{/if}}</div>
+            {{#if this.item}}
+            <div class="card-content flexcol" data-item-id="{{this.item._id}}">
+              <div class="item-identity-row flexrow">
+                <img class="item-thumb item-edit" src="{{this.item.img}}" data-item-id="{{this.item._id}}" title="Click to view details" />
+                <span class="item-title item-edit" data-item-id="{{this.item._id}}">{{this.item.name}}</span>
+                <a class="item-delete" data-item-id="{{this.item._id}}" title="Delete item"><i class="fas fa-trash"></i></a>
+              </div>
+              {{> "systems/fvtt-crows-system/templates/usage-dice.html" item=this.item}}
+              {{> "systems/fvtt-crows-system/templates/inventory-controls.html" item=this.item}}
+              {{#if this.item.system.shortDescription}}<div class="item-short-desc">{{this.item.system.shortDescription}}</div>{{/if}}
+            </div>
+            {{else}}<div class="empty-slot-placeholder">{{this.label}}</div>{{/if}}
+          </div>
+          {{/each}}
+        </div>
+      </div>
 
       <!-- Zone 2: Dynamic Carried Slots Grid (1 to system.slots) -->
       <div class="inventory-zone slots-zone">

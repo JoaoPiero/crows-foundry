@@ -1,3 +1,5 @@
+import { bindEffortControls } from "../apps/effort-dialog.mjs";
+import { expertiseLabel } from "../expertise-pools.mjs";
 import { createRollState, rollFlags, renderRollState } from "../chat-state.mjs";
 import { showNpcExpertiseDialog } from "../apps/npc-expertise-dialog.mjs";
 import { _onQuantityAdjust, _onQuantityInput, _onPostTraitToChat } from "./inventory-actions.mjs";
@@ -7,6 +9,7 @@ import { renderCircumstanceSelector } from "../roll-dialog.mjs";
 import { activeDefense, canEquip, isSuit, wearSuitUpdates, woundCapacity, woundMap, woundUpdate } from "../equipment-rules.mjs";
 import { showSpellcastDialog } from "../spellcasting.mjs";
 import { canStack, goldStack, restoreUsageDice } from "../inventory.mjs";
+import { isWearable, isMagicLocation, isLegacyMagicLocation, wearableSlots, wearableState } from "../wearables.mjs";
 import { showWeaponAttackDialog, showStatBlockAttackDialog } from "../attacks.mjs";
 import { rollPowerRoll } from "../power-roll.mjs";
 import { CrowsLoot } from "../loot.mjs";
@@ -36,6 +39,9 @@ export class CrowsMonsterSheet extends withPersistentScroll(ActorSheet) {
     }
     context.owner = this.actor.isOwner;
     context.editable = this.isEditable;
+    context.effortGrants = (this.actor.system.effort?.bonuses ?? []).map(bonus => ({
+      ...bonus, expertiseLabel: bonus.expertise ? expertiseLabel(this.actor, bonus.expertise) : ""
+    }));
     context.baseSpeedSummary = formatNpcSpeed(this.actor.system);
     context.currentSpeedSummary = formatNpcSpeed(this.actor.system, this.actor.system.speedPenalty || 0);
     
@@ -48,6 +54,7 @@ export class CrowsMonsterSheet extends withPersistentScroll(ActorSheet) {
       iObj.greedBonusGc = item.greedBonusGc;
       iObj.effectiveCost = item.effectiveCost;
       iObj.stackPercent = item.stackPercent;
+      iObj.wearable = isWearable(item);
       return iObj;
     });
 
@@ -56,6 +63,8 @@ export class CrowsMonsterSheet extends withPersistentScroll(ActorSheet) {
     
     const equipmentItems = items.filter(i => i.type === 'equipment');
     context.equipmentCount = equipmentItems.length;
+    context.wearables = wearableState(this.actor);
+    context.magicSlots = wearableSlots(this.actor, equipmentItems);
 
     // 2. Dynamic Slots Grid (1 to system.slots)
     const maxSlots = Math.max(0, parseInt(this.actor.system.slots, 10) || 0);
@@ -129,7 +138,8 @@ export class CrowsMonsterSheet extends withPersistentScroll(ActorSheet) {
     // 3. Ground & Unslotted / Storage Items
     context.inventoryList = {
       ground: equipmentItems.filter(i => i.system.location === 'ground'),
-      stash: equipmentItems.filter(i => i.system.location === 'stash' || (!i.system.location?.startsWith('backpack') && !i.system.location?.startsWith('slot') && i.system.location !== 'ground'))
+      stash: equipmentItems.filter(i => i.system.location === 'stash' || (!i.system.location?.startsWith('backpack') && !i.system.location?.startsWith('slot') && i.system.location !== 'ground'
+        && !isMagicLocation(i.system.location) && !isLegacyMagicLocation(i.system.location)))
     };
 
     // 4. Derived stats
@@ -143,6 +153,7 @@ export class CrowsMonsterSheet extends withPersistentScroll(ActorSheet) {
 
   activateListeners(html) {
     super.activateListeners(html);
+    bindEffortControls(html, this.actor);
     bindSupplyControls(html, this.actor);
 
     // Roll characteristic test (Agility, Mind, Strength)
@@ -166,7 +177,7 @@ export class CrowsMonsterSheet extends withPersistentScroll(ActorSheet) {
     html.find('.trait-post-chat').click(this._onPostTraitToChat.bind(this));
 
     // AD Manager Modal & Stepper
-    html.find('.armor-ad, .open-ad-manager').click(this._onOpenADManagerDialog.bind(this));
+    html.find('.open-ad-manager').click(this._onOpenADManagerDialog.bind(this));
     html.find('.armor-equip-toggle').click(this._onToggleArmorEquip.bind(this));
     html.find('.armor-ad-plus').click(this._onAdjustArmorAD.bind(this, 1));
     html.find('.armor-ad-minus').click(this._onAdjustArmorAD.bind(this, -1));
@@ -254,10 +265,7 @@ export class CrowsMonsterSheet extends withPersistentScroll(ActorSheet) {
     if (action === "add" || action === "edit") {
       return showNpcExpertiseDialog(this.actor, action === "edit" ? expertiseId : undefined);
     }
-    if (action === "recover") {
-      const entries = (this.actor.system.customExpertises ?? []).map(entry => ({ ...entry, value: entry.max }));
-      await this.actor.update({ "system.customExpertises": entries });
-    }
+
   }
 
   async _onItemCreate(event) {
@@ -313,7 +321,7 @@ export class CrowsMonsterSheet extends withPersistentScroll(ActorSheet) {
     if (!item) return;
 
     if (!this.actor.isOwner) return;
-    if (!canEquip(item)) { ui.notifications.warn(isSuit(item) ? "Move the armor into an inventory slot before wearing it." : "Move the shield into a carried slot before equipping it."); return; }
+    if (!canEquip(item)) { ui.notifications.warn(isSuit(item) ? "Move the armor into an inventory slot before wearing it." : "Move the weapon or shield into a carried slot before equipping it."); return; }
     const newEquipped = isSuit(item) ? !activeDefense(item) : item.system.isEquipped === false;
     if (newEquipped && isSuit(item)) await this.actor.updateEmbeddedDocuments("Item", wearSuitUpdates(this.actor, item));
     else await item.update({ "system.isEquipped": newEquipped });
@@ -461,6 +469,10 @@ export class CrowsMonsterSheet extends withPersistentScroll(ActorSheet) {
     const slotElement = event.target.closest("[data-slot]");
     const listElement = event.target.closest("[data-list]");
     const targetSlot = slotElement?.dataset.slot ?? listElement?.dataset.list ?? null;
+    if (isMagicLocation(targetSlot) && !isWearable(item)) {
+      ui.notifications.warn("Only wearable magic accessories belong in magic slots. Armor uses backpack slots.");
+      return false;
+    }
     const targetItem = this.actor.items.get(event.target.closest("[data-item-id]")?.dataset.itemId);
     if (item.parent && canStack(item, targetItem)) return CrowsLoot.stack(item, targetItem);
 
@@ -479,8 +491,9 @@ export class CrowsMonsterSheet extends withPersistentScroll(ActorSheet) {
     // From a compendium or the sidebar: a fresh copy
     const itemData = item.toObject();
     if (item.type === "equipment") {
+      if (itemData.system.isWearable == null && isWearable(item)) itemData.system.isWearable = true;
       const count = Math.max(1, Number(itemData.system?.slots) || 1);
-      const loc = (targetSlot && CrowsLoot.fits(this.actor, targetSlot, count)) ? targetSlot : CrowsLoot.findFreeSlot(this.actor, count);
+      const loc = (targetSlot && CrowsLoot.fits(this.actor, targetSlot, count, null, item)) ? targetSlot : CrowsLoot.findFreeSlot(this.actor, count);
       foundry.utils.setProperty(itemData, "system.location", loc);
     }
     return this._onDropItemCreate(itemData);

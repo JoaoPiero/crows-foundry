@@ -12,7 +12,7 @@ Default presets give purses a maximum of 500 gc and start ordinary purses empty.
 
 Use the labelled count or **+ / −** controls on the inventory card to spend or replenish contents. Emptying a holder leaves the holder in place. The system prevents increasing its contents beyond the maximum. Lowering the maximum below the current count preserves the contents and shows **Over capacity**; sort that out manually. Changing the contents type resets the count to zero.
 
-**These counts don't change when you attack or shop.** Spend ammunition, handle reloads and recovered arrows, and pay for purchases yourself. To move gold between two purses, reduce one count and increase the other. Adjusting a count doesn't change another item or a village's Prosperity progress.
+**These counts don't change when you attack or shop.** Spend ammunition, handle reloads and recovered arrows, and pay for purchases manually. To move gold between two purses, reduce one count and increase the other. Adjusting a count doesn't change another item or a village's Prosperity progress.
 
 Moving, dropping, or picking up the whole holder preserves its contents and maximum.
 

@@ -153,6 +153,35 @@ test("players see shared assignments but can edit only their own during role sel
   assert.equal(data.voting, false);
 });
 
+test("role counts show unlimited supporters and trackers, with the ordinary single-scout limit", () => {
+  const { state, actors } = setup();
+  for (const id of ["c", "d", "e"]) { actors.push({ id, type: "crow", name: id, visible: true }); state.roster.push(id); }
+  state.roles = { a: "supporter", b: "supporter", c: "supporter", d: "supporter", e: "scout" };
+  const data = new CrowsTravelHelper().getData();
+  const choices = data.members[0].roles;
+  assert.equal(choices.find(role => role.id === "supporter").label, "Supporter (4 assigned)");
+  assert.equal(choices.find(role => role.id === "tracker").label, "Tracker (0 assigned)");
+  assert.equal(choices.find(role => role.id === "scout").label, "Scout (1; usually 1)");
+  assert.deepEqual(data.warnings, []);
+});
+
+test("current guidance uses v3 references while historical check markers stay intact", () => {
+  const { state } = setup(); game.user.isGM = true;
+  game.tables.contents = [{ id: "minor-v3", name: "Minor Treasures" }];
+  state.encounters = [{ kind: "Travel", en: 8, result: "Old result", encounterRules: 2 }];
+  const helper = new CrowsTravelHelper();
+  let data = helper.getData();
+  assert.equal(data.rulesEdition, 3);
+  assert.match(data.stage.hint, /safe task \(no test\).*risky task \(test\)/);
+  assert.deepEqual(data.referenceTables, [{ name: "Minor Treasures", reference: "Ref Book · pp. 13–14", available: true, source: "World table" }]);
+  assert.equal(data.encounterRecords[0].legacy, true);
+  assert.equal(data.encounterRecords[0].result, "Old result");
+  state.step = "miasma";
+  assert.equal(helper.getData().rulesEdition, 3);
+  state.step = "rest";
+  assert.match(helper.getData().rulesReference, /15–17/);
+});
+
 test("GM has roster and override controls while imported tables remain optional", () => {
   setup(); game.user.isGM = true;
   const data = new CrowsTravelHelper().getData();
@@ -240,7 +269,7 @@ test("rolled checks are saved with their original EN and session", async () => {
   try {
     CrowsTravel.request = async request => saved.push(request);
     await helper.rollEncounter();
-    assert.deepEqual(saved, [{action:"encounter",session:"one",result:"8",en:9}]);
+    assert.deepEqual(saved, [{action:"encounter",session:"one",result:"8",en:9,kind:"Travel"}]);
   } finally { CrowsTravel.request = original; }
 });
 
@@ -347,4 +376,28 @@ test("rest check uses rest EN, records rest context, and hides sheet buttons", a
     assert.equal(calls.length,1);
     assert.match(helper.error,/Set the rest EN/);
   } finally {CrowsTravel.request = original;}
+});
+
+
+test("travel helper shows two daytime checks, one rest check, and optional extra checks", () => {
+  const {state} = setup(); state.step="travel";
+  const helper = new CrowsTravelHelper();
+  let data = helper.getData();
+  assert.equal(data.travelCheckLabel,"Roll travel check 1 of 2");
+  assert.deepEqual(data.paces.map(pace=>pace.en),[2,4,6]);
+  assert.deepEqual(data.metrics.map(metric=>metric.min),[0,1,1]);
+  state.encounters.push({kind:"Travel",result:"3",en:8,encounterRules:2});
+  data=helper.getData();
+  assert.equal(data.travelCheckLabel,"Roll travel check 2 of 2");
+  assert.equal(data.encounterRecords[0].legacy,true);
+  state.encounters.push({kind:"Travel",result:""});
+  assert.equal(helper.getData().checks.travel,1);
+  state.encounters[1].result="Resolved at table";
+  assert.equal(helper.getData().travelCheckLabel,"Roll additional travel check");
+  state.step="rest";
+  assert.equal(helper.getData().restCheckLabel,"Roll rest encounter check");
+  state.encounters.push({kind:"Rest",result:"4"});
+  data=helper.getData();
+  assert.deepEqual(data.checks,{travel:2,rest:1});
+  assert.equal(data.restCheckLabel,"Roll additional rest check");
 });

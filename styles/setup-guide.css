@@ -15,3 +15,19 @@
 .crows-guide button { background: #34455c; color: #f5f0e5; border: 1px solid #7589a2; padding: 7px 12px; height: auto; }
 .crows-guide button:hover, .crows-guide button:focus-visible { background: #455e7c; }
 .crows-guide footer { margin-top: 24px; }
+.crows-world-checklist .window-content { padding: 16px; overflow: hidden; }
+.crows-before-play { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.crows-before-play header, .crows-before-play footer { flex: 0 0 auto; }
+.crows-before-play .before-play-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 8px; }
+.crows-before-play h1 { font-size: 1.35rem; margin: 0 0 6px; }
+.crows-before-play h2 { margin-top: 18px; }
+.crows-before-play .before-play-list { padding-left: 20px; }
+.crows-before-play .before-play-list li { margin: 14px 0; }
+.crows-before-play .before-play-list strong { color: #f2d9a6; }
+.crows-before-play .before-play-list p { margin: 3px 0 0; }
+.crows-before-play .before-play-buttons { display: flex; gap: 10px; }
+.crows-before-play .before-play-buttons button { flex: 1; }
+.crows-before-play footer { border-top: 1px solid #495362; margin-top: 10px; padding-top: 6px; font-size: 0.8rem; }
+.crows-before-play footer p { margin: 4px 0 8px; }
+.crows-before-play button:focus-visible { outline: 2px solid #95cfff; outline-offset: 2px; }
+.crows-before-play button:disabled { opacity: 0.6; cursor: wait; }

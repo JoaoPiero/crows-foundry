@@ -4,6 +4,8 @@ Greetings, Crows and Refs! This is an unofficial Foundry system for **Crows**, M
 
 **Foundry 14 is required.** You'll need your own MCDM Crows playtest packet to import the item, trait, and bestiary compendiums. Those compendiums and the PDF artwork aren't bundled with the system. Sheet labels, short rule reminders, and a few small numeric tables (such as village sale percentages) are included; rulebook tables such as Miasma Effects come from your imported PDFs. This isn't a replacement for the books.
 
+Continuing an existing world after an update? Review the [before-play checklist](CHANGELOG.md#before-play-existing-worlds). It also appears in-game for players and Refs. Reopen it from **Settings → Configure Settings → Crows → Before Play: Existing Worlds**. **Got it** dismisses it for your user until the advice changes; **Later** keeps the next-load reminder.
+
 Crows is © MCDM Productions LLC. This project is not affiliated with or endorsed by MCDM.
 
 ## A look at the system
@@ -44,16 +46,17 @@ The system helps with rolls, item movement, and resource tracking. It doesn't en
 
 | Feature            | What the system does                                                                                                    | What you handle at the table                                                                                                                                                                                                                               |
 | --------------------| -------------------------------------------------------------------------------------------------------------------------| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Character creation | Builds a new Crow, starting kit, expertise pools, purse, and any starting pets.                                         | Ref-approved choices, checking the loadout, later advancement, and conditional trait benefits.                                                                                                                                                             |
+| Character creation | Builds a new Crow, starting kit, expertise training, shared Effort, purse, and any starting pets.                                         | Ref-approved choices, checking the loadout, later advancement, and conditional trait benefits.                                                                                                                                                             |
 | Inventory          | Places items in slots, checks space, moves equipment between owned inventories, and supports map pickups.               | When moving an item is allowed, retrieval decisions, and item-specific restrictions. Most item qualities (like Cumbersome) are not yet automated. You'll need to swap that item from 1 to 2 slots depending on where it's at :)                            |
 | Traits | Stores descriptions and adds labelled belt slots from configured trait fields. | Configuring slot grants; checking their item restrictions; purchases, prerequisites, XP spending, and other trait effects. |
 | Rolls and attacks  | Rolls 2d10, resolves the chosen circumstance, shows tiers/crit/doom, and offers damage or expertise options in chat.    | Choosing circumstances and relevant expertise; weapon qualities, reach, targets, conditions, and special effects.                                                                                                                                          |
 | Damage and wounds  | Applies the allocation you confirm to AD, Stamina, and supported wound slots; calculates wound-related speed penalties. | Reviewing the allocation, special damage rules, healing, and moving wounds. New wounds fill from the highest available slot downward, skipping existing wounds. Move them manually when needed. |
+| Rest | Refills Stamina, recovers normal Effort outside Miasma, expires temporary grants, and applies selected wound healing, equipment recharges and optional Cruelty clearing. | Eligibility and timing; choosing wounded slots and gear; rations, activities, special bonuses, repairs and ongoing effects. |
 | Spellcasting | Offers Cast for books in hand; rolls Mind; updates tier effects and reminders after expertise; blocks depleted books. The separate UD button rolls and saves usage losses. | Choosing when to check usage; spell effects, chaos/backlash rolls, duration, and trait exceptions. |
 | Dungeon Turns | Runs a shared timer; End Turn rolls an encounter check and advances the counter. | Resolving encounters, clicking due UD checks, removing conditions, and managing lighting. |
 | Villages           | Keeps records and shared loot, displays sale percentage, rolls events, and copies custom crypt boons.                   | Costs, services, time, event results, boon eligibility, and boon effects.                                                                                                                                                                                  |
 
-See [Playing the playtest](MANUAL-PLAY.md) for the details. If a rule isn't explicitly handled, resolve it with your Ref and update the sheet yourself.
+See [Playing the playtest](MANUAL-PLAY.md) for the details. If a rule isn't explicitly handled, resolve it with your Ref and update the sheet manually.
 
 ## Importing the playtest content
 
@@ -71,7 +74,7 @@ This link follows the latest published stable release. Enable the module in your
 
 Install **[Crows PDF Importer](https://github.com/pirsqed/fvtt-crows-pdf-importer)** alongside the system and enable it under **Settings → Manage Modules**. Reload the world. Open **Settings → Configure Settings → Crows → Import Playtest Content**, or use **Open PDF Importer** in **Start Here**.
 
-For manual installation, extract the companion module release ZIP into `Data/modules/fvtt-crows-pdf-importer` on the Foundry host, then restart Foundry. The host needs the v0.2.3 system and importer v0.1.2 for structured NPC speeds. If the module is missing, disabled, or unavailable, **Import Playtest Content** explains what to check.
+For manual installation, extract the companion module release ZIP into `Data/modules/fvtt-crows-pdf-importer` on the Foundry host, then restart Foundry. Use system v0.3.0 and importer v0.3.0 for the third playtest packet. If the module is missing, disabled, or unavailable, **Import Playtest Content** explains what to check.
 
 ### 2. Choose and extract the PDFs
 
@@ -157,7 +160,7 @@ After importing with **Update character-creation content** enabled, click **Crea
 
 Choose or roll a background, assign characteristics, add your name and feature, roll or enter starting gold, and record your NPC connection. Background and gold rolls post to chat using Foundry's current roll visibility. Manual choices don't post rolls. The last step previews your equipment and its locations before saving.
 
-The creator adds the starting trait and expertise uses, keeps kit quantities and lore-book subjects, and creates separately owned pets with links from the Crow. **Starting gold, including the background bonus, goes into one purse.** Quivers and bolt cases use their starting supply counts. A starting Reputation trait asks for its merchant choice.
+The creator adds the starting trait, expertise training, and 2 shared Effort, keeps kit quantities and lore-book subjects, and creates separately owned pets with links from the Crow. **Starting gold, including the background bonus, goes into one purse.** Quivers and bolt cases use their starting supply counts. A starting Reputation trait asks for its merchant choice.
 
 Choose an optional home village on the connection step. If you own it, the creator also adds the Crow and connection there. Otherwise it saves the home choice for the Ref to finish later.
 
@@ -169,9 +172,11 @@ New Crows start at **0 XP**. Replacement-character advancement, retirement bonus
 
 Drag item cards between hands, belt, backpack, and magic-item slots. Multi-slot equipment reserves consecutive slots. A full inventory refuses pickups or moves that can't make room for displaced gear.
 
+Playtest 3 wearable accessories use three shared magic slots, with an editable allowance and visible overflow. Set **Wearable** on custom equipment; imported wearable metadata is recognized automatically. Old body-slot items convert without losing their identities or local edits, including unlinked scene tokens. Wearing more than the allowance prevents rest and causes 1d6 wounds at each DT end; the Ref applies those consequences. Armor uses its normal armor placement. See [Playing the playtest](MANUAL-PLAY.md) for migration, physical compatibility, spell ranks, and manual casting follow-ups.
+
 Merging item stacks is not currently supported. Supply holders such as purses and quivers don't stack.
 
-The **gc** display totals loose Gold Coins and gold held in the Crow's supply items. The adjacent **+** creates a loose stack; it doesn't fill a purse. Adjust purse contents on its card or item sheet. Moving money between purses, loose stacks, and the village treasury is manual. See [Supply items](SUPPLIES.md).
+The **gc** display totals loose Gold Coins and gold held in the Crow's supply items. The adjacent **+** creates a loose stack; it doesn't fill a purse. Adjust purse contents on its card or item sheet. Moving money between purses, loose stacks, and village storage is manual; village Prosperity progress is a spending record, not a gold balance. See [Supply items](SUPPLIES.md).
 
 ### Extra belt slots
 
@@ -189,15 +194,15 @@ Prototype token settings are respected: linked placements share an item, while u
 
 ## Villages
 
-Create a **village** actor. It keeps institutions, NPCs, quests, Crows, graves, shared inventory, prosperity, treasury, and cycle/day counters. Notes are shared with anyone who can view the village.
+Create a **village** actor. It keeps institutions, NPCs, quests, Crows, graves, shared inventory, Prosperity, Prosperity progress, and cycle/day counters. Cycles last **20 days**. Existing counters and pending completion cycles are not converted automatically; review their fictional dates with the Ref. Notes are shared with anyone who can view the village.
 
-**Add starting institutions** adds missing standard institution types at level 1. You'll need to add the group's extra choice manually. Record services, stewards, maximum levels, and pending upgrades. When a pending change is due, its **Apply** control sets the level; advancing the cycle doesn't apply it automatically (yet!). Construction costs, prosperity changes, services, and time remain manual.
+**Add starting institutions** adds missing standard institution types at level 1. You'll need to add the group's extra choice manually. Record services, stewards, maximum levels, and pending upgrades. Paid founding and upgrades become available at the start of the next cycle. When a pending change is due, **Apply level change** sets the saved level; advancing the cycle does not apply it automatically. Construction costs, Prosperity changes, services, and time remain manual.
 
-The sale percentage display follows prosperity. **Roll village event** rolls with the current prosperity, but the Ref consults the table and records what happens. Neither button handles purchases, sales, or treasury payments.
+The base sale percentage display follows Prosperity; merchant and event exceptions remain manual. **Roll village event** uses 1d10 + current Prosperity at cycle end for an event in the next cycle; the Ref consults the table and records what happens. These controls do not handle purchases, sales, payments, or Prosperity progress.
 
 ### Shared inventory
 
-Use **Inventory → Add loot** for custom equipment, or drag equipment in from a Crow/compendium. Drag it back to an owned Crow to withdraw it. Compendium make copies; drops from another actor transfer that item. Storage has no enforced capacity or travel check. Stored coins stay items, separate from the treasury field.
+Use **Inventory → Add loot** for custom equipment, or drag equipment in from a Crow/compendium. Drag it back to an owned Crow to withdraw it. Compendium drops make copies; drops from another actor transfer that item. Storage has no enforced capacity or travel check. Stored coins stay items, separate from Prosperity progress.
 
 ### Crows and connections
 

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CrowsChatActions } from "../module/chat-actions.mjs";
 import { CHAT_SCOPE, createRollState, damageSnapshot, renderRollState, resolveActor } from "../module/chat-state.mjs";
+import { effortSnapshot } from "../module/effort.mjs";
 
 function npcFixture() {
   const result = fixture();
@@ -10,17 +11,16 @@ function npcFixture() {
     { id: "custom", name: "Keen <Senses>", value: 1, max: 2, notes: "Custom use" },
     { id: "other", name: "Athletics", value: 2, max: 2, notes: "" }
   ];
-  result.actor.update = async function(data) { this.system.customExpertises = data["system.customExpertises"]; };
   return result;
 }
 
-test("NPC chat spends a stable-ID pool once and GM undo refunds it after a rename", async () => {
+test("NPC chat spends a shared Effort once for a stable-ID expertise and GM undo refunds it after a rename", async () => {
   const { actor, message } = npcFixture();
   assert.equal(createRollState(actor, {}).expertiseAllowed, true);
   const request = { messageId: message.id, action: "expertise", key: "custom" };
   const results = await Promise.allSettled([CrowsChatActions.execute(request, "player"), CrowsChatActions.execute(request, "player")]);
   assert.equal(results.filter(result => result.status === "fulfilled").length, 1);
-  assert.equal(actor.system.customExpertises[0].value, 0);
+  assert.equal(actor.system.effort.value, 0);
   assert.equal(actor.system.customExpertises[1].value, 2);
   assert.equal(message.state.tier, 2);
   assert.match(message.content, /Keen &lt;Senses&gt; applied/);
@@ -28,7 +28,7 @@ test("NPC chat spends a stable-ID pool once and GM undo refunds it after a renam
   actor.system.customExpertises.reverse();
   actor.system.customExpertises.find(entry => entry.id === "custom").name = "Renamed";
   await CrowsChatActions.execute({ messageId: message.id, action: "undo-expertise", revision: 1 }, "gm");
-  assert.equal(actor.system.customExpertises.find(entry => entry.id === "custom").value, 1);
+  assert.equal(actor.system.effort.value, 1);
   assert.equal(message.state.tier, 1);
 });
 
@@ -36,10 +36,10 @@ test("NPC expertise rejects unowned, deleted, exhausted, doom, and resolved roll
   const { actor, message } = npcFixture();
   const request = { messageId: message.id, action: "expertise", key: "custom" };
   await assert.rejects(CrowsChatActions.execute(request, "other"), /own/);
-  await assert.rejects(CrowsChatActions.execute({ ...request, key: "deleted" }, "player"), /No expertise/);
-  actor.system.customExpertises[0].value = 0;
-  await assert.rejects(CrowsChatActions.execute(request, "player"), /No expertise/);
-  actor.system.customExpertises[0].value = 1;
+  await assert.rejects(CrowsChatActions.execute({ ...request, key: "deleted" }, "player"), /No Effort/);
+  actor.system.effort.value = 0;
+  await assert.rejects(CrowsChatActions.execute(request, "player"), /No Effort/);
+  actor.system.effort.value = 1;
   message.state.isDoom = true;
   await assert.rejects(CrowsChatActions.execute(request, "player"), /no longer/);
   message.state.isDoom = false;
@@ -53,16 +53,15 @@ function fixture() {
   const other = { id: "other", isGM: false };
   const gm = { id: "gm", isGM: true };
   const actor = { uuid: "Scene.old.Token.crow.Actor.base", type: "crow", items: { contents: [] },
-    system: { stamina: { value: 10 }, expertises: { athletics: { value: 1, max: 1 } } },
+    system: { stamina: { value: 10 }, effort: { value: 1, max: 1, epoch: 0, revision: 0, bonuses: [] }, expertises: { athletics: { trained: true }, stealth: { trained: true } } },
     testUserPermission: user => user.id === "player",
     toObject() { return { system: structuredClone(this.system) }; },
-    async spendExpertise() { this.system.expertises.athletics.value--; return { success: true, remaining: 0 }; },
     async update(data) {
-      for (const [path, value] of Object.entries(data)) this.system.expertises[path.split(".")[2]].value = value;
+      for (const [path, value] of Object.entries(data)) this.system[path.slice(7)] = structuredClone(value);
     },
     async applyAllocatedDamage(alloc) { this.system.stamina.value -= alloc.damageTotal; return { damageTotal: alloc.damageTotal }; }
   };
-  const state = { version: 1, actorUuid: actor.uuid, expertiseAllowed: true, kind: "weapon", tier: 1,
+  const state = { version: 1, effortRules: 3, actorUuid: actor.uuid, expertiseAllowed: true, kind: "weapon", tier: 1,
     isDoom: false, revision: 0, actions: {}, targets: [{ uuid: "Scene.old.Token.target", name: "Goblin" }],
     outcomes: { 1: { tierTitle: "Miss", numericDamage: 0 }, 2: { tierTitle: "Hit", numericDamage: 2 }, 3: { tierTitle: "Strong hit", numericDamage: 5 } } };
   const message = { id: "message", author: player, whisper: [], state,
@@ -71,7 +70,7 @@ function fixture() {
   const docs = new Map([[actor.uuid, actor], ["Scene.old.Token.target", { documentName: "Token", actor }]]);
   const messages = new Map([[message.id, message]]);
   globalThis.fromUuid = async uuid => docs.get(uuid);
-  globalThis.foundry = { utils: { deepClone: structuredClone } };
+  globalThis.foundry = { utils: { deepClone: structuredClone, randomID: () => "bonus-id" } };
   globalThis.game = { messages, user: player, users: { get: id => ({ player, other, gm })[id] } };
   return { actor, message, docs, messages };
 }
@@ -84,26 +83,74 @@ test("token resolution uses the saved scene and never substitutes a world actor"
   assert.equal(await resolveActor("Scene.old.Token.target"), undefined);
 });
 
-test("two expertise clicks spend one use and persist one tier upgrade", async () => {
+test("two expertise clicks spend one Effort and persist one tier upgrade", async () => {
   const { actor, message } = fixture();
   const request = { messageId: message.id, action: "expertise", key: "athletics" };
   const results = await Promise.allSettled([CrowsChatActions.execute(request, "player"), CrowsChatActions.execute(request, "player")]);
   assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
-  assert.equal(actor.system.expertises.athletics.value, 0);
+  assert.equal(actor.system.effort.value, 0);
   assert.equal(message.state.tier, 2);
   assert.equal(message.state.revision, 1);
   assert.doesNotMatch(message.content, /data-action="expertise"/);
   assert.match(message.content, /Apply 2 Damage/);
 });
 
-test("competing rolls cannot spend the same final expertise use", async () => {
+test("competing rolls cannot spend the same final shared Effort across different expertises", async () => {
   const { message, messages } = fixture();
   const second = { ...message, id: "second", state: structuredClone(message.state) };
   messages.set(second.id, second);
   const results = await Promise.allSettled([message, second].map(m => CrowsChatActions.execute({
-    messageId: m.id, action: "expertise", key: "athletics"
+    messageId: m.id, action: "expertise", key: m.id === "message" ? "athletics" : "stealth"
   }, "player")));
   assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
+});
+
+test("legacy rolls cannot spend or refund the new Effort pool", async () => {
+  const { actor, message } = fixture();
+  delete message.state.effortRules;
+  for (const action of ["expertise", "undo-expertise"]) {
+    await assert.rejects(CrowsChatActions.execute({ messageId: message.id, action, key: "athletics" }, "gm"), /predates/);
+  }
+  assert.equal(actor.system.effort.value, 1);
+  assert.doesNotMatch(renderRollState(message.state), /data-action="expertise"/);
+});
+
+test("Effort editing and rest reject unowned actors, stale dialogs, and repeated submissions", async () => {
+  const { actor } = fixture();
+  const edit = { action: "effort-edit", actorUuid: actor.uuid, snapshot: effortSnapshot(actor),
+    draft: { value: 0, max: 2, bonuses: [] } };
+  await assert.rejects(CrowsChatActions.execute(edit, "other"), /permission/);
+  await CrowsChatActions.execute(edit, "player");
+  await assert.rejects(CrowsChatActions.execute(edit, "player"), /Effort changed/);
+  const rest = { action: "effort-rest", actorUuid: actor.uuid, snapshot: effortSnapshot(actor), inMiasma: true, goodNight: true };
+  await CrowsChatActions.execute(rest, "player");
+  assert.equal(actor.system.effort.value, 0);
+  assert.equal(actor.system.effort.bonuses[0].value, 1);
+  await assert.rejects(CrowsChatActions.execute(rest, "player"), /Effort changed/);
+  await CrowsChatActions.execute({ ...rest, snapshot: effortSnapshot(actor), inMiasma: false, goodNight: false }, "gm");
+  assert.equal(actor.system.effort.value, 2);
+  assert.deepEqual(actor.system.effort.bonuses, []);
+});
+
+test("temporary sources are persisted in chat and undo refunds the chosen source", async () => {
+  const { actor, message } = fixture();
+  actor.system.effort.bonuses = [{ id: "gift", label: "Mind Gift", value: 3, expertise: "" }];
+  await CrowsChatActions.execute({ messageId: message.id, action: "expertise", key: "athletics", sourceId: "gift" }, "player");
+  assert.equal(actor.system.effort.bonuses[0].value, 2);
+  assert.equal(actor.system.effort.value, 1);
+  assert.deepEqual(message.state.actions.expertise.transition.after.expertise.receipt, { sourceId: "gift", epoch: 0 });
+  await CrowsChatActions.execute({ messageId: message.id, action: "undo-expertise", revision: 1 }, "gm");
+  assert.equal(actor.system.effort.bonuses[0].value, 3);
+  assert.equal(actor.system.effort.value, 1);
+});
+
+test("untrained expertise and a tier-three roll cannot spend Effort", async () => {
+  const { actor, message } = fixture();
+  actor.system.expertises.arcana = { trained: false };
+  await assert.rejects(CrowsChatActions.execute({ messageId: message.id, action: "expertise", key: "arcana" }, "player"), /No Effort/);
+  message.state.tier = 3;
+  await assert.rejects(CrowsChatActions.execute({ messageId: message.id, action: "expertise", key: "athletics" }, "player"), /no longer/);
+  assert.equal(actor.system.effort.value, 1);
 });
 
 test("damage applies once; replay, stale snapshots and permissions are rejected", async () => {
@@ -144,7 +191,7 @@ test("manually adjusted damage is recorded and still cannot be applied twice", a
 test("partial failures remain marked for review and do not spend again", async () => {
   const { actor, message } = fixture();
   let calls = 0;
-  actor.spendExpertise = async () => { calls++; throw new Error("write failed"); };
+  actor.update = async () => { calls++; throw new Error("write failed"); };
   const request = { messageId: message.id, action: "expertise", key: "athletics" };
   await assert.rejects(CrowsChatActions.execute(request, "player"), /write failed/);
   await assert.rejects(CrowsChatActions.execute(request, "player"), /no longer/);
@@ -167,7 +214,7 @@ test("Miasma resistance expertise spends once and removes the lower-tier consequ
   const { actor, message } = fixture();
   message.state.kind = "miasma";
   await CrowsChatActions.execute({ messageId: message.id, action: "expertise", key: "athletics" }, "player");
-  assert.equal(actor.system.expertises.athletics.value, 0);
+  assert.equal(actor.system.effort.value, 0);
   assert.equal(message.state.tier, 2);
   assert.doesNotMatch(message.content, /data-action="gain"/);
   await assert.rejects(CrowsChatActions.execute({ messageId: message.id, action: "gain" }, "player"), /no longer available/);
@@ -262,7 +309,7 @@ test("only the GM can undo expertise, refunding once and allowing another choice
     CrowsChatActions.execute(undo, "gm"), CrowsChatActions.execute(undo, "gm")
   ]);
   assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
-  assert.equal(actor.system.expertises.athletics.value, 1);
+  assert.equal(actor.system.effort.value, 1);
   assert.equal(message.state.tier, 1);
   assert.equal(message.state.revision, 2);
   assert.equal(message.state.expertise, null);
@@ -271,17 +318,16 @@ test("only the GM can undo expertise, refunding once and allowing another choice
   await CrowsChatActions.execute(apply, "player");
   await assert.rejects(CrowsChatActions.execute(undo, "gm"), /roll changed/);
   await CrowsChatActions.execute({ ...undo, revision: 3 }, "gm");
-  assert.equal(actor.system.expertises.athletics.value, 1);
+  assert.equal(actor.system.effort.value, 1);
   assert.equal(message.state.tier, 1);
 });
 
-test("undo restores special outcomes and never refunds beyond the expertise maximum", async () => {
+test("undo restores special outcomes and refunds shared Effort", async () => {
   const { actor, message } = fixture();
   message.state.special = { tierTitle: "Special original outcome", numericDamage: 1 };
   await CrowsChatActions.execute({ messageId: message.id, action: "expertise", key: "athletics" }, "player");
-  actor.system.expertises.athletics.value = 1;
   await CrowsChatActions.execute({ messageId: message.id, action: "undo-expertise", revision: 1 }, "gm");
-  assert.equal(actor.system.expertises.athletics.value, 1);
+  assert.equal(actor.system.effort.value, 1);
   assert.match(message.content, /Special original outcome/);
 });
 
@@ -332,19 +378,19 @@ test("existing saved rolls receive the undo control when viewed by the GM", asyn
   const html = { find: () => ({ length: 0, append: content => appended.push(content), click() {} }) };
   CrowsChatActions.bind(message, html);
   assert.equal(appended.length, 1);
-  assert.match(appended[0], /Undo Expertise \(Ref\/GM\)/);
+  assert.match(appended[0], /Undo Effort \(Ref\/GM\)/);
 });
 
 test("Ref can reconcile a spent expertise after an uncertain failure without spending it twice", async () => {
   const { actor, message } = fixture();
-  actor.spendExpertise = async () => { actor.system.expertises.athletics.value--; throw new Error("reply lost"); };
+  actor.update = async data => { actor.system.effort = structuredClone(data["system.effort"]); throw new Error("reply lost"); };
   await assert.rejects(CrowsChatActions.execute({ messageId: message.id, action: "expertise", key: "athletics" }, "player"), /reply lost/);
   const request = { messageId: message.id, action: "review", key: "expertise", revision: message.state.revision,
     resolution: "applied", checked: true, note: "Verified the use was spent." };
   await assert.rejects(CrowsChatActions.execute(request, "player"), /Only the Ref/);
   await assert.rejects(CrowsChatActions.execute({ ...request, checked: false }, "gm"), /Check and correct/);
   await CrowsChatActions.execute(request, "gm");
-  assert.equal(actor.system.expertises.athletics.value, 0);
+  assert.equal(actor.system.effort.value, 0);
   assert.equal(message.state.tier, 2);
   assert.equal(message.state.expertise.key, "athletics");
   assert.equal(message.state.actions.expertise.status, "applied");
@@ -375,12 +421,12 @@ test("Ref reconciliation can finish an uncertain undo or restore its prior card 
     await CrowsChatActions.execute({ messageId: message.id, action: "expertise", key: "athletics" }, "player");
     actor.update = async () => { throw new Error("uncertain refund"); };
     await assert.rejects(CrowsChatActions.execute({ messageId: message.id, action: "undo-expertise", revision: 1 }, "gm"), /uncertain refund/);
-    actor.system.expertises.athletics.value = resolution === "applied" ? 1 : 0;
+    actor.system.effort.value = resolution === "applied" ? 1 : 0;
     await CrowsChatActions.execute({ messageId: message.id, action: "review", key: "undo-expertise", revision: 1,
       resolution, checked: true }, "gm");
     assert.equal(message.state.tier, resolution === "applied" ? 1 : 2);
     assert.equal(Boolean(message.state.expertise), resolution !== "applied");
-    assert.equal(actor.system.expertises.athletics.value, resolution === "applied" ? 1 : 0);
+    assert.equal(actor.system.effort.value, resolution === "applied" ? 1 : 0);
     assert.equal(message.state.actions["undo-expertise"].status, "cancelled");
   }
 });

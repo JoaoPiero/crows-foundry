@@ -1,3 +1,4 @@
+import { TRAVEL_PACE_META, LEGACY_TRAVEL_EN } from "./encounter-rules.mjs";
 const SCOPE = "fvtt-crows-system";
 const escape = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
 const lines = value => escape(value).replace(/\r?\n/g, "<br>");
@@ -9,14 +10,17 @@ export function travelJournalHTML(state, actors = []) {
   const party = (state.roster ?? []).map(id => ({id, name: actors.find(actor => actor.id === id)?.name ?? state.guests?.[id] ?? "Unavailable traveler"}))
     .sort((a,b) => a.name.localeCompare(b.name, undefined, {sensitivity:"base",numeric:true}));
   const totals = [["Hex allowance", "hexes"], ["Travel EN", "travelEN"], ["Rest EN", "restEN"]];
-  const base = {slow:{hexes:1,travelEN:8,restEN:8},normal:{hexes:2,travelEN:7,restEN:7},fast:{hexes:3,travelEN:6,restEN:6}}[state.pace];
+  const pace = TRAVEL_PACE_META[state.pace];
+  const baseEN = (state.encounterRules ?? 2) < 3 ? LEGACY_TRAVEL_EN[state.pace] : pace?.en;
+  const base = pace && { hexes: pace.hexes, travelEN: baseEN, restEN: baseEN };
   const rows = party.map(({id,name}) => {
     const record = state.records?.[id] ?? {};
     return `<tr><td>${escape(name)}</td><td>${escape(state.roles?.[id] ?? "Unassigned / assisting")}</td><td>${signed(record.hexes)}</td><td>${signed(record.travelEN)}</td><td>${signed(record.restEN)}</td><td>${lines(record.result) || "—"}</td></tr>`;
   }).join("");
   const outcomes = party.filter(({id}) => state.records?.[id]?.notes).map(({id,name}) => `<p><strong>${escape(name)}:</strong> ${lines(state.records[id].notes)}</p>`).join("");
-  const checks = (state.encounters ?? []).map(check => `<li><strong>${escape(check.kind ?? "Encounter")} check</strong> — EN ${display(check.en)}; result: ${lines(check.result) || "Not recorded"}${check.notes ? `<br>${lines(check.notes)}` : ""}</li>`).join("");
+  const checks = (state.encounters ?? []).map(check => `<li><strong>${escape(check.kind ?? "Encounter")} check</strong>${(check.encounterRules ?? state.encounterRules ?? 2) < 3 ? " (Playtest 2)" : ""} — EN ${display(check.en)}; result: ${lines(check.result) || "Not recorded"}${check.notes ? `<br>${lines(check.notes)}` : ""}</li>`).join("");
   return `<h2>Travel day ${escape(state.day)}</h2>
+<p><strong>Encounter rules:</strong> Playtest ${(state.encounterRules ?? 2) < 3 ? 2 : 3}${state.enMigration ? "; day converted from Playtest 2. Earlier checks retain their recorded EN and result." : ""}</p>
 <p><strong>Pace:</strong> ${escape(state.pace ?? "Not recorded")} · <strong>Position:</strong> ${state.lost ? "Lost" : "On track"}</p>
 <table><thead><tr><th>Measure</th><th>Pace base</th><th>Role changes</th><th>Other adjustments</th><th>Final</th></tr></thead><tbody>${totals.map(([label,field]) => {
     const roleTotal = party.reduce((sum,{id}) => sum + Number(state.records?.[id]?.[field] ?? 0), 0);

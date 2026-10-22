@@ -8,6 +8,9 @@ These are plans, not features you can use yet. For the current behavior, see [Pl
 
 ## Next major release
 
+- [ ] Choose a separate scope for Playtest 3 combat-order support after live testing: a round-roll reminder/API is the smallest option; a persisted phase tracker is a larger feature. Cover round-by-round A/B assignment, fast/slow phases, independent allies versus commanded pets, defeated/removed combatants, reloads, Ref corrections and stale multiplayer requests. Current combat order remains manual.
+- [ ] Consider Backlashes-table import, NPC equipment reconstruction, and importer API/artwork maintenance as separate bounded tasks. Keep printed source disagreements and old embedded-content review explicit; do not fold general economy/crafting automation into this conversion.
+
 - [ ] Refine the travel helper after more table play.
   - Smooth the Ref and player flows, reducing repeated entry, unnecessary clicks, and disruptive refreshes.
   - Review step layout, references, and journal previews against actual session feedback.

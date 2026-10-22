@@ -1,3 +1,5 @@
+import { bindEffortControls } from "../apps/effort-dialog.mjs";
+import { hasExpertise } from "../effort.mjs";
 import { _onQuantityAdjust, _onQuantityInput, _onPostTraitToChat } from "./inventory-actions.mjs";
 import { requestUsageDice } from "./inventory-actions.mjs";
 import { bindSupplyControls } from "../supplies.mjs";
@@ -5,6 +7,7 @@ import { renderCircumstanceSelector } from "../roll-dialog.mjs";
 import { activeDefense, canEquip, isSuit, wearSuitUpdates } from "../equipment-rules.mjs";
 import { showSpellcastDialog } from "../spellcasting.mjs";
 import { beltSlotGrants, beltCapacity, canStack, goldStack, restoreUsageDice } from "../inventory.mjs";
+import { isWearable, isMagicLocation, wearableSlots, wearableState } from "../wearables.mjs";
 import { createRollState, rollFlags, renderRollState, escapeHTML } from "../chat-state.mjs";
 import { showWeaponAttackDialog } from "../attacks.mjs";
 import { rollPowerRoll } from "../power-roll.mjs";
@@ -14,6 +17,8 @@ import { withPersistentScroll } from "./persistent-scroll.mjs";
 import { EXPERTISES_CONFIG } from "../expertises.mjs";
 export { EXPERTISES_CONFIG } from "../expertises.mjs";
 import { rollMiasmaEffect } from "../miasma.mjs";
+
+const expertiseLabels = Object.fromEntries(Object.values(EXPERTISES_CONFIG).flat().map(e => [e.key, e.label]));
 
 export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
   static get defaultOptions() {
@@ -32,6 +37,9 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     context.system = this.actor.system;
     context.owner = this.actor.isOwner;
     context.editable = this.isEditable;
+    context.effortGrants = (this.actor.system.effort?.bonuses ?? []).map(bonus => ({
+      ...bonus, expertiseLabel: bonus.expertise ? expertiseLabels[bonus.expertise] ?? bonus.expertise : ""
+    }));
     context.enrichedBiography = await TextEditor.enrichHTML(this.actor.system.biography || "", {async: true});
     
     const items = (context.items || []).map(item => {
@@ -43,7 +51,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
       const system = document?.toObject?.(false).system ?? item.system;
       // Several suits may be marked worn in older data; show only the one that counts.
       if (document && isSuit(document)) system.isEquipped = activeDefense(document);
-      return { ...item, system, greedTier: document?.greedTier, greedTierLabel: document?.greedTierLabel,
+      return { ...item, system, wearable: isWearable(document ?? item), greedTier: document?.greedTier, greedTierLabel: document?.greedTierLabel,
         greedBonusGc: document?.greedBonusGc, effectiveCost: document?.effectiveCost, stackPercent: stackPercent };
     });
     context.items = items;
@@ -259,15 +267,9 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
       }
     }
 
-    // 4. Magic Attunement Doll Slots
-    context.magicSlots = [
-      { id: "head", label: "Head", icon: "fas fa-hat-wizard", item: items.find(i => i.system.location === "head") },
-      { id: "neck", label: "Neck", icon: "fas fa-gem", item: items.find(i => i.system.location === "neck") },
-      { id: "waist", label: "Waist", icon: "fas fa-ring", item: items.find(i => i.system.location === "waist") },
-      { id: "gloves", label: "Arms / Hands", icon: "fas fa-mitten", item: items.find(i => i.system.location === "gloves") },
-      { id: "ring", label: "Finger", icon: "fas fa-ring", item: items.find(i => i.system.location === "ring") },
-      { id: "boots", label: "Feet", icon: "fas fa-shoe-prints", item: items.find(i => i.system.location === "boots") }
-    ];
+    // 4. Shared magic slots, including overflow and any legacy occupants needing review.
+    context.wearables = wearableState(this.actor);
+    context.magicSlots = wearableSlots(this.actor, items);
 
     // 5. Ground & Stash Lists
     context.inventoryList = {
@@ -276,25 +278,11 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     };
 
     // 6. Expertises categorized (General, Spellcasting, Weapon)
-    const expertisesData = this.actor.system.expertises || {};
-    const legacySkills = this.actor.system.skills || {};
-
-    const mapCategory = (list) => list.map(item => {
-      let exp = expertisesData[item.key];
-      if (!exp && legacySkills[item.key] !== undefined) {
-        const legacyVal = Number(legacySkills[item.key]) || 0;
-        exp = { value: legacyVal, max: legacyVal };
-      }
-      const val = exp ? Number(exp.value) || 0 : 0;
-      const max = exp ? Number(exp.max) || 0 : 0;
-      return {
-        ...item,
-        value: val,
-        max: max,
-        hasUses: max > 0,
-        canSpend: val > 0
-      };
-    });
+    const mapCategory = list => list.map(item => ({ ...item,
+      trained: this.actor.system.expertises?.[item.key]?.trained === true,
+      available: hasExpertise(this.actor, item.key),
+      temporary: !this.actor.system.expertises?.[item.key]?.trained && hasExpertise(this.actor, item.key)
+    }));
 
     context.expertisesList = {
       general: mapCategory(EXPERTISES_CONFIG.general),
@@ -338,7 +326,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     });
 
     // AD Manager Modal
-    html.find('.armor-ad, .open-ad-manager').click(this._onOpenADManagerDialog.bind(this));
+    html.find('.open-ad-manager').click(this._onOpenADManagerDialog.bind(this));
     html.find('.armor-equip-toggle').click(this._onToggleArmorEquip.bind(this));
     html.find('.armor-ad-plus').click(this._onAdjustArmorAD.bind(this, 1));
     html.find('.armor-ad-minus').click(this._onAdjustArmorAD.bind(this, -1));
@@ -355,12 +343,8 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     html.find('.miasma-clear-cruelty').click(this._onClearCruelty.bind(this));
     html.find('.miasma-add-custom').click(this._onAddCustomMiasmaEffect.bind(this));
 
-    // Expertise handlers
-    html.find('.expertise-spend').click(this._onSpendExpertise.bind(this));
-    html.find('.expertises-recover-all').click(this._onRecoverAllExpertises.bind(this));
-    html.find('.expertise-qty-plus').click(this._onExpertiseQtyAdjust.bind(this, 1));
-    html.find('.expertise-qty-minus').click(this._onExpertiseQtyAdjust.bind(this, -1));
-    
+    bindEffortControls(html, this.actor);
+
     if (!this.isEditable) return;
 
     // Interactive Wound Toggle on Backpack Slots
@@ -639,95 +623,6 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     }, { classes: ["crows", "dialog", "crows-dialog"] }).render(true);
   }
 
-  async _onSpendExpertise(event) {
-    event.preventDefault();
-    event.stopPropagation();
-    const key = event.currentTarget.dataset.expertise;
-    if (!key) return;
-
-    const allExp = [...EXPERTISES_CONFIG.general, ...EXPERTISES_CONFIG.spellcasting, ...EXPERTISES_CONFIG.weapon];
-    const expMeta = allExp.find(e => e.key === key) || { label: key.capitalize(), hint: "" };
-    
-    const result = await this.actor.spendExpertise(key);
-    if (!result.success) return;
-
-    const cardHtml = `
-      <div class="crows-roll-card expertise-spend-card">
-        <div class="card-header">
-          <i class="fas fa-feather-alt"></i> Expertise Used: ${escapeHTML(expMeta.label)}
-        </div>
-        <div class="card-body">
-          <div class="expertise-tier-bump">
-            <i class="fas fa-arrow-alt-circle-up"></i> Improves Test Outcome by <strong>+1 Tier</strong> (max Tier 3)
-          </div>
-          ${expMeta.hint ? `<div class="expertise-hint"><em>${expMeta.hint}</em></div>` : ''}
-          <div class="expertise-remaining-badge">
-            Uses Remaining: <strong>${result.remaining} / ${result.max}</strong>
-          </div>
-        </div>
-      </div>
-    `;
-
-    await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: `${escapeHTML(this.actor.name)} applied ${escapeHTML(expMeta.label)} Expertise`,
-      content: cardHtml
-    });
-  }
-
-  async _onRecoverAllExpertises(event) {
-    event.preventDefault();
-    new Dialog({
-      title: "Rest & Regain Expertises",
-      content: `<div class="crows-dialog-form"><p>Regain all uses for all trained Expertises? (Rest activity per Page 8)</p></div>`,
-      buttons: {
-        confirm: {
-          icon: '<i class="fas fa-bed"></i>',
-          label: "Rest & Regain",
-          callback: async () => {
-            await this.actor.recoverAllExpertises();
-            ui.notifications.info(`${this.actor.name} regained all expertise uses.`);
-            
-            const cardHtml = `
-              <div class="crows-roll-card rest-card">
-                <div class="card-header">
-                  <i class="fas fa-campgrounds"></i> Rest Completed
-                </div>
-                <div class="card-body">
-                  <p><strong>${escapeHTML(this.actor.name)}</strong> finished a rest and regained all uses of their trained Expertises!</p>
-                </div>
-              </div>
-            `;
-            await ChatMessage.create({
-              speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-              flavor: `Rest: Regained Expertises`,
-              content: cardHtml
-            });
-          }
-        },
-        cancel: {
-          label: "Cancel"
-        }
-      },
-      default: "confirm"
-    }, { classes: ["crows", "dialog", "crows-dialog"] }).render(true);
-  }
-
-  async _onExpertiseQtyAdjust(amount, event) {
-    event.preventDefault();
-    event.stopPropagation();
-    const key = event.currentTarget.dataset.expertise;
-    if (!key) return;
-    const exp = this.actor.system.expertises?.[key];
-    const currentVal = exp ? Number(exp.value) || 0 : 0;
-    const maxVal = exp ? Number(exp.max) || 0 : 0;
-    let newVal = currentVal + amount;
-    if (maxVal > 0) newVal = Math.clamp(newVal, 0, maxVal);
-    else newVal = Math.max(0, newVal);
-
-    await this.actor.update({ [`system.expertises.${key}.value`]: newVal });
-  }
-
   async _onCrueltyAdjust(amount, event) {
     event.preventDefault();
     event.stopPropagation();
@@ -932,6 +827,10 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     const slotElement = event.target.closest("[data-slot]");
     const listElement = event.target.closest("[data-list]");
     const targetSlot = slotElement?.dataset.slot ?? listElement?.dataset.list ?? null;
+    if (isMagicLocation(targetSlot) && !isWearable(item)) {
+      ui.notifications.warn("Only wearable magic accessories belong in magic slots. Armor uses backpack slots.");
+      return false;
+    }
     const targetItem = this.actor.items.get(event.target.closest("[data-item-id]")?.dataset.itemId);
     if (item.parent && canStack(item, targetItem)) return CrowsLoot.stack(item, targetItem);
 
@@ -950,8 +849,9 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     // From a compendium or the sidebar: a fresh copy in the first slot that fits
     const itemData = item.toObject();
     if (item.type === "equipment") {
+      if (itemData.system.isWearable == null && isWearable(item)) itemData.system.isWearable = true;
       const count = Math.max(1, Number(itemData.system?.slots) || 1);
-      const loc = (targetSlot && CrowsLoot.fits(this.actor, targetSlot, count)) ? targetSlot : CrowsLoot.findFreeSlot(this.actor, count);
+      const loc = (targetSlot && CrowsLoot.fits(this.actor, targetSlot, count, null, item)) ? targetSlot : CrowsLoot.findFreeSlot(this.actor, count);
       if (!loc) { ui.notifications.warn("No free inventory slot. Drop an item on the map first."); return false; }
       foundry.utils.setProperty(itemData, "system.location", loc);
     }
@@ -975,7 +875,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     if (!item) return;
 
     if (!this.actor.isOwner) return;
-    if (!canEquip(item)) { ui.notifications.warn(isSuit(item) ? "Move the armor into your backpack slots before wearing it." : "Move the shield into a hand slot before equipping it."); return; }
+    if (!canEquip(item)) { ui.notifications.warn(isSuit(item) ? "Move the armor into your backpack slots before wearing it." : "Move the weapon or shield into a hand slot before equipping it."); return; }
     const newEquipped = isSuit(item) ? !activeDefense(item) : item.system.isEquipped === false;
     if (newEquipped && isSuit(item)) await this.actor.updateEmbeddedDocuments("Item", wearSuitUpdates(this.actor, item));
     else await item.update({ "system.isEquipped": newEquipped });

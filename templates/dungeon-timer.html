@@ -129,9 +129,9 @@
       </div>
     </div>
 
-    <!-- Encounter DC & Status Info (GM Only) -->
+    <!-- Encounter Number & Status Info (GM Only) -->
     <div class="timer-meta-bar flexrow">
-      <span class="meta-item" title="Encounter Number (1d10 check at turn end)"><i class="fas fa-skull"></i> EN: <strong>{{en}}</strong></span>
+      <span class="meta-item" title="1d10 at or below EN triggers an encounter; a 1 is immediate"><i class="fas fa-skull"></i> EN: <strong>{{en}}</strong></span>
       <span class="meta-item" title="Turn Duration"><i class="fas fa-stopwatch"></i> <strong>{{durationMinutes}}m</strong></span>
       <span class="meta-item status-tag {{#if isRunning}}running{{else}}paused{{/if}}">
         {{#if isRunning}}<i class="fas fa-play"></i> RUNNING{{else}}<i class="fas fa-pause"></i> PAUSED{{/if}}
@@ -158,14 +158,14 @@
       </button>
 
       <!-- Manual Encounter Roll -->
-      <button type="button" class="btn-timer-action btn-roll-en" title="Roll 1d10 Encounter Check against EN {{en}}">
+      <button type="button" class="btn-timer-action btn-roll-en" title="Roll 1d10: encounter on {{en}} or less; 1 is immediate">
         <i class="fas fa-dice-d10"></i> Check EN
       </button>
     </div>
 
     <!-- Settings Drawer (Hidden by default, toggled via gear icon) -->
     <div class="timer-settings-drawer {{#if showSettings}}visible{{/if}}">
-      <div class="settings-group flexrow">
+      <div class="settings-group timer-preset-setting">
         <label>Duration:</label>
         <div class="btn-group flexrow">
           <button type="button" class="btn-preset {{#if (eq durationMinutes 20)}}active{{/if}}" data-minutes="20">20m</button>
@@ -174,14 +174,23 @@
         </div>
       </div>
 
-      <div class="settings-group flexrow">
-        <label>Encounter DC (EN):</label>
+      <div class="settings-group timer-preset-setting">
+        <label>Encounter EN:</label>
         <div class="btn-group flexrow">
-          <button type="button" class="btn-en {{#if (eq en 9)}}active{{/if}}" data-en="9">EN 9 (Std)</button>
-          <button type="button" class="btn-en {{#if (eq en 8)}}active{{/if}}" data-en="8">EN 8 (Crowded)</button>
-          <button type="button" class="btn-en {{#if (eq en 7)}}active{{/if}}" data-en="7">EN 7 (Chaos)</button>
+          <button type="button" class="btn-en {{#if (eq en 3)}}active{{/if}}" data-en="3" title="Standard dungeon">3 · Std</button>
+          <button type="button" class="btn-en {{#if (eq en 4)}}active{{/if}}" data-en="4" title="Crowded OR left in chaos">4 · Either</button>
+          <button type="button" class="btn-en {{#if (eq en 5)}}active{{/if}}" data-en="5" title="Crowded AND left in chaos">5 · Both</button>
         </div>
       </div>
+
+      <div class="settings-group flexrow">
+        <label for="crows-timer-en">Custom EN:</label>
+        <input id="crows-timer-en" type="number" class="input-en" value="{{en}}" min="1" step="1" style="width: 50px; text-align: center;" />
+        <button type="button" class="btn-apply-en">Set</button>
+      </div>
+      <p class="timer-en-help">Roll ≤ EN: encounter. A 1 is immediate.<br>4: crowded or chaos. 5: both.</p>
+      <p class="timer-en-help">Pause for rest. Beginning rest ends this DT without the usual End Turn encounter check. Resolve DT effects halfway through rest; set/reset the new DT when rest ends or is interrupted.</p>
+      {{#if enMigration}}<p class="timer-en-help">Old EN {{enMigration.originalEN}} converted to {{en}}. Review before play; set an EN to confirm.</p>{{/if}}
 
       <div class="settings-group flexrow">
         <label>Set Turn #:</label>

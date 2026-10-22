@@ -2,10 +2,15 @@
 
   <!-- Sheet Header -->
   <header class="sheet-header flexrow">
-    <div class="profile-container">
-      <img class="profile-img" src="{{actor.img}}" data-edit="img" title="{{actor.name}}" />
-      {{#if system.isDead}}
-      <div class="death-stamp">DEAD</div>
+    <div class="profile-column">
+      <div class="profile-container">
+        <img class="profile-img" src="{{actor.img}}" data-edit="img" title="{{actor.name}}" />
+        {{#if system.isDead}}
+        <div class="death-stamp">DEAD</div>
+        {{/if}}
+      </div>
+      {{#if editable}}
+      <button type="button" class="portrait-rest" data-effort-action="rest"><i class="fas fa-moon" aria-hidden="true"></i> Rest</button>
       {{/if}}
     </div>
 
@@ -33,7 +38,7 @@
         </div>
       </div>
 
-      <!-- Primary Combat Stats -->
+      <!-- Primary Resources -->
       <div class="resources flexrow">
         <!-- Stamina -->
         <div class="resource-card stamina">
@@ -45,13 +50,27 @@
           </div>
         </div>
 
+        {{#if system.effort}}
+        <div class="resource-card effort" aria-label="Normal Effort">
+          <span class="resource-label"><i class="fas fa-feather-alt" aria-hidden="true"></i> Effort</span>
+          <div class="resource-content flexrow flex-center">
+            <span class="stat-highlight" aria-label="{{system.effort.value}} of {{system.effort.max}} normal Effort">{{system.effort.value}} <span class="effort-maximum">/ {{system.effort.max}}</span></span>
+            {{#if editable}}
+            <button type="button" class="resource-manage" data-effort-action="manage" title="Manage Effort" aria-label="Manage Effort"><i class="fas fa-sliders-h" aria-hidden="true"></i></button>
+            {{/if}}
+          </div>
+        </div>
+        {{/if}}
+
         <!-- Armor Defense (AD) -->
-        <div class="resource-card armor-ad clickable"
-          title="Total Armor Defense absorbing damage before Stamina. Click to manage AD sources, repair gear, or allocate damage!">
-          <label class="resource-label"><i class="fas fa-shield-alt"></i> Armor AD <i
-              class="fas fa-sliders-h mini-cog"></i></label>
+        <div class="resource-card armor-ad"
+          title="Total Armor Defense absorbing damage before Stamina.">
+          <span class="resource-label"><i class="fas fa-shield-alt" aria-hidden="true"></i> Armor AD</span>
           <div class="resource-content flexrow flex-center">
             <span class="stat-highlight">{{system.totalAD}}</span>
+            {{#if editable}}
+            <button type="button" class="resource-manage open-ad-manager" title="Manage AD" aria-label="Manage AD"><i class="fas fa-sliders-h" aria-hidden="true"></i></button>
+            {{/if}}
           </div>
         </div>
 
@@ -97,6 +116,20 @@
           </div>
         </div>
       </div>
+
+      {{#if effortGrants.length}}
+      <section class="effort-grant-strip" aria-label="Temporary Effort">
+        <span class="effort-strip-label">Temporary Effort</span>
+        <ul class="effort-grant-chips">
+          {{#each effortGrants}}
+          <li class="effort-grant-chip">
+            <span class="effort-chip-source">{{label}} <strong aria-label="{{value}} Effort remaining">{{value}}</strong></span>
+            <span class="effort-chip-restriction">{{#if expertiseLabel}}{{expertiseLabel}} only · temporarily trained{{else}}Any trained expertise{{/if}}</span>
+          </li>
+          {{/each}}
+        </ul>
+      </section>
+      {{/if}}
 
       <!-- Characteristics Spread (Agility, Mind, Strength) -->
       <div class="characteristics flexrow">
@@ -377,14 +410,29 @@
           <!-- Magic Items / Attunement Slots -->
           <div class="inventory-zone magic-doll-zone">
             <div class="zone-header flexrow">
-              <h3><i class="fas fa-ring"></i> Worn Magic Slots</h3>
+              <h3><i class="fas fa-ring"></i> Wearable Magic Items</h3>
             </div>
+            <div class="wearable-allowance">
+              <span>{{wearables.wornCount}} worn</span>
+              <label>Allowance <input type="number" name="system.magicItemLimit" value="{{wearables.limit}}" min="0"
+                  step="1" title="Normally 3; adjust for a Ref-approved exception" /></label>
+            </div>
+            {{#if wearables.overLimit}}<p class="wearable-warning" role="status">{{wearables.warning}}</p>{{/if}}
+            {{#if wearables.reviewCount}}<p class="wearable-warning">{{wearables.reviewCount}} item(s) here need review.
+              Set Wearable on the item sheet or move them to normal inventory slots; armor belongs in backpack slots.
+            </p>{{/if}}
+            <details class="wearable-hint">
+              <summary>Enchantment traits</summary>Mind Protection, Strong Back, and Fast Feet give +1 to Mind,
+              Strength, and Agility RRs when donning one, two, and three wearable magic items, respectively. Apply these
+              with the Ref; they do not grant extra slots.
+            </details>
             <div class="magic-slots-list flexcol">
               {{#each magicSlots}}
               <div class="slot-card magic-slot {{#if this.item}}occupied item{{else}}empty{{/if}}"
                 data-slot="{{this.id}}" {{#if this.item}}data-item-id="{{this.item._id}}" draggable="true" {{/if}}>
                 <div class="slot-header flexrow">
                   <span class="slot-tag"><i class="{{this.icon}}"></i> {{this.label}}</span>
+                  {{#if this.needsReview}}<span class="wearable-review">Review</span>{{/if}}
                   {{#if this.item}}
                   <div class="card-quick-actions flexrow">
                     <a class="item-delete" data-item-id="{{this.item._id}}" title="Delete Item"><i
@@ -705,146 +753,64 @@
 
     <!-- ================= EXPERTISES TAB ================= -->
     <div class="tab expertises flexcol" data-group="primary" data-tab="expertises">
-      <div class="expertises-top-bar flexrow">
-        <div class="expertises-title-block flexcol">
-          <h3><i class="fas fa-feather-alt"></i> Expertises</h3>
-          <span class="expertises-hint">Spend 1 use after making a test to improve the result by one tier (max Tier 3).
-            Regain all uses on rest.</span>
+      <div class="expertises-top-bar">
+        <div class="expertises-title-block">
+          <h3>Expertises</h3>
+          <p>Mark permanent training below. After a non-doom test, spend 1 shared Effort with an applicable expertise
+            for +1 tier (maximum 3). The Ref may let training bypass simple tests without spending Effort.</p>
         </div>
-        <button type="button" class="expertises-recover-all rest-btn"
-          title="Regain all uses for all trained expertises">
-          <i class="fas fa-bed"></i> Rest (Recover Uses)
-        </button>
       </div>
-
-      <!-- General Expertises -->
-      <div class="expertise-category-section">
+      <section class="expertise-category-section">
         <div class="category-header flexrow">
-          <h4><i class="fas fa-compass"></i> General Expertises</h4>
-          <span class="category-desc">Exploration, Investigation, and Crafting</span>
+          <h4>General Expertises</h4>
         </div>
         <div class="expertises-grid">
           {{#each expertisesList.general}}
-          <div class="expertise-card flexrow {{#if this.hasUses}}trained{{else}}untrained{{/if}}"
-            data-expertise="{{this.key}}">
+          <div class="expertise-card flexrow {{#if available}}trained{{else}}untrained{{/if}}" data-expertise="{{key}}">
             <div class="expertise-main flexcol">
-              <div class="expertise-title-row flexrow">
-                <span class="expertise-name">
-                  <i class="fas fa-bookmark"></i> {{this.label}}
-                </span>
-                {{#if this.hasUses}}
-                <button type="button" class="expertise-spend btn-spend" data-expertise="{{this.key}}"
-                  title="Spend 1 Use (+1 Tier to a test)" {{#unless this.canSpend}}disabled{{/unless}}>
-                  <i class="fas fa-arrow-alt-circle-up"></i> Spend Use
-                </button>
-                {{/if}}
-              </div>
-              <span class="expertise-hint-text">{{this.hint}}</span>
-            </div>
-
-            <div class="expertise-uses-wrapper flexrow">
-              <button type="button" class="expertise-qty-minus btn-stepper" data-expertise="{{this.key}}"
-                title="Decrease remaining uses" {{#unless this.canSpend}}disabled{{/unless}}>-</button>
-              <div class="expertise-inputs flexrow">
-                <input class="expertise-val-input" type="text" name="system.expertises.{{this.key}}.value"
-                  value="{{this.value}}" data-dtype="Number" title="Remaining Uses" />
-                <span class="expertise-sep">/</span>
-                <input class="expertise-max-input" type="text" name="system.expertises.{{this.key}}.max"
-                  value="{{this.max}}" data-dtype="Number" title="Max Uses (Trained)" />
-              </div>
-              <button type="button" class="expertise-qty-plus btn-stepper" data-expertise="{{this.key}}"
-                title="Increase remaining uses">+</button>
+              <label class="expertise-name"><input type="checkbox" name="system.expertises.{{key}}.trained" {{checked
+                  trained}}> {{label}}</label>
+              <span class="expertise-hint-text">{{hint}}</span>
+              {{#if temporary}}<span>Temporary training from a Lore Book</span>{{/if}}
             </div>
           </div>
           {{/each}}
         </div>
-      </div>
-
-      <!-- Spellcasting Expertises -->
-      <div class="expertise-category-section">
+      </section>
+      <section class="expertise-category-section">
         <div class="category-header flexrow">
-          <h4><i class="fas fa-hat-wizard"></i> Spellcasting Expertises</h4>
-          <span class="category-desc">Applied to Spells and Castings</span>
+          <h4>Spellcasting Expertises</h4>
         </div>
         <div class="expertises-grid">
           {{#each expertisesList.spellcasting}}
-          <div class="expertise-card flexrow {{#if this.hasUses}}trained{{else}}untrained{{/if}}"
-            data-expertise="{{this.key}}">
+          <div class="expertise-card flexrow {{#if available}}trained{{else}}untrained{{/if}}" data-expertise="{{key}}">
             <div class="expertise-main flexcol">
-              <div class="expertise-title-row flexrow">
-                <span class="expertise-name">
-                  <i class="fas fa-bookmark"></i> {{this.label}}
-                </span>
-                {{#if this.hasUses}}
-                <button type="button" class="expertise-spend btn-spend" data-expertise="{{this.key}}"
-                  title="Spend 1 Use (+1 Tier to a casting)" {{#unless this.canSpend}}disabled{{/unless}}>
-                  <i class="fas fa-arrow-alt-circle-up"></i> Spend Use
-                </button>
-                {{/if}}
-              </div>
-              <span class="expertise-hint-text">{{this.hint}}</span>
-            </div>
-
-            <div class="expertise-uses-wrapper flexrow">
-              <button type="button" class="expertise-qty-minus btn-stepper" data-expertise="{{this.key}}"
-                title="Decrease remaining uses" {{#unless this.canSpend}}disabled{{/unless}}>-</button>
-              <div class="expertise-inputs flexrow">
-                <input class="expertise-val-input" type="text" name="system.expertises.{{this.key}}.value"
-                  value="{{this.value}}" data-dtype="Number" title="Remaining Uses" />
-                <span class="expertise-sep">/</span>
-                <input class="expertise-max-input" type="text" name="system.expertises.{{this.key}}.max"
-                  value="{{this.max}}" data-dtype="Number" title="Max Uses (Trained)" />
-              </div>
-              <button type="button" class="expertise-qty-plus btn-stepper" data-expertise="{{this.key}}"
-                title="Increase remaining uses">+</button>
+              <label class="expertise-name"><input type="checkbox" name="system.expertises.{{key}}.trained" {{checked
+                  trained}}> {{label}}</label>
+              <span class="expertise-hint-text">{{hint}}</span>
+              {{#if temporary}}<span>Temporary training from a Lore Book</span>{{/if}}
             </div>
           </div>
           {{/each}}
         </div>
-      </div>
-
-      <!-- Weapon Expertises -->
-      <div class="expertise-category-section">
+      </section>
+      <section class="expertise-category-section">
         <div class="category-header flexrow">
-          <h4><i class="fas fa-sword"></i> Weapon Expertises</h4>
-          <span class="category-desc">Applied to Weapon Attacks</span>
+          <h4>Weapon Expertises</h4>
         </div>
         <div class="expertises-grid">
           {{#each expertisesList.weapon}}
-          <div class="expertise-card flexrow {{#if this.hasUses}}trained{{else}}untrained{{/if}}"
-            data-expertise="{{this.key}}">
+          <div class="expertise-card flexrow {{#if available}}trained{{else}}untrained{{/if}}" data-expertise="{{key}}">
             <div class="expertise-main flexcol">
-              <div class="expertise-title-row flexrow">
-                <span class="expertise-name">
-                  <i class="fas fa-bookmark"></i> {{this.label}}
-                </span>
-                {{#if this.hasUses}}
-                <button type="button" class="expertise-spend btn-spend" data-expertise="{{this.key}}"
-                  title="Spend 1 Use (+1 Tier to an attack)" {{#unless this.canSpend}}disabled{{/unless}}>
-                  <i class="fas fa-arrow-alt-circle-up"></i> Spend Use
-                </button>
-                {{/if}}
-              </div>
-              <span class="expertise-hint-text">{{this.hint}}</span>
-            </div>
-
-            <div class="expertise-uses-wrapper flexrow">
-              <button type="button" class="expertise-qty-minus btn-stepper" data-expertise="{{this.key}}"
-                title="Decrease remaining uses" {{#unless this.canSpend}}disabled{{/unless}}>-</button>
-              <div class="expertise-inputs flexrow">
-                <input class="expertise-val-input" type="text" name="system.expertises.{{this.key}}.value"
-                  value="{{this.value}}" data-dtype="Number" title="Remaining Uses" />
-                <span class="expertise-sep">/</span>
-                <input class="expertise-max-input" type="text" name="system.expertises.{{this.key}}.max"
-                  value="{{this.max}}" data-dtype="Number" title="Max Uses (Trained)" />
-              </div>
-              <button type="button" class="expertise-qty-plus btn-stepper" data-expertise="{{this.key}}"
-                title="Increase remaining uses">+</button>
+              <label class="expertise-name"><input type="checkbox" name="system.expertises.{{key}}.trained" {{checked
+                  trained}}> {{label}}</label>
+              <span class="expertise-hint-text">{{hint}}</span>
+              {{#if temporary}}<span>Temporary training from a Lore Book</span>{{/if}}
             </div>
           </div>
           {{/each}}
         </div>
-      </div>
+      </section>
     </div>
 
     <!-- ================= BIOGRAPHY & CORRUPTION TAB ================= -->

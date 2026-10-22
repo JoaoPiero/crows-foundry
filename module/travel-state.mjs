@@ -1,31 +1,42 @@
+import { ENCOUNTER_RULES, TRAVEL_PACE_META, migrateTravelEN, validateEN } from "./encounter-rules.mjs";
 /** Travel coordination only. Task descriptions and outcomes belong to imported content. */
 export const TRAVEL_ROLES = ["supporter", "guide", "scout", "tracker"];
+// Null means no ordinary limit. Task-dependent exceptions remain Ref decisions.
+export const TRAVEL_ROLE_LIMITS = { supporter: null, guide: 1, scout: 1, tracker: null };
 export const TRAVEL_PACES = ["slow", "normal", "fast"];
 export const TRAVEL_STEPS = [
   { id: "pace", label: "Choose pace", hint: "Players vote; the Ref chooses the group's pace." },
-  { id: "roles", label: "Choose roles", hint: "Choose roles, then resolve tests: supporters, guide, scouts, trackers. Use your imported rules for tasks and outcomes." },
-  { id: "travel", label: "Encounter check", hint: "The Ref rolls an encounter check during the travel day." },
-  { id: "explore", label: "Explore destinations", hint: "Explore a point of interest, continue to camp, or conclude travel at your destination." },
+  { id: "roles", label: "Choose roles", hint: "Choose safe tasks without tests or risky tasks with tests; resolve supporters, guide, scouts, then trackers." },
+  { id: "travel", label: "Encounter checks", hint: "The Ref makes two checks during the travel day, plus one when resting outdoors." },
+  { id: "explore", label: "Explore destinations", hint: "Use Dungeon Turns at a point of interest; after more than 3 DTs, the Ref may reduce today's travel distance." },
   { id: "rest", label: "Camp & rest", hint: "Resolve rest encounters, supplies, rest activities, and recovery on the character sheets." },
   { id: "miasma", label: "Resolve Miasma", hint: "Resolve resistance and effects where applicable, then finish the day." },
   { id: "complete", label: "Day complete", hint: "Start the next day, or finish travel here. Your party selection is remembered." }
 ];
 
 export function initialTravelState() {
-  return { journeyId: null, journey: { title: "", origin: "", goals: "", notes: "" }, session: null, day: 0, step: "pace", roster: null, pace: null, votes: {}, roles: {}, travelEN: null, restEN: null, hexes: null, adjusted: {}, notes: "", lost: false, guests: {}, records: {}, encounters: [] };
+  return { encounterRules: ENCOUNTER_RULES, journeyId: null, journey: { title: "", origin: "", goals: "", notes: "" }, session: null, day: 0, step: "pace", roster: null, pace: null, votes: {}, roles: {}, travelEN: null, restEN: null, hexes: null, adjusted: {}, notes: "", lost: false, guests: {}, records: {}, encounters: [] };
 }
 
 export function roleWarnings(state) {
   return TRAVEL_ROLES.flatMap(role => {
     const count = state.roster.filter(id => state.roles[id] === role).length;
-    const limit = role === "guide" ? 1 : 3;
-    return count > limit ? [`${role}: ${count} assigned (usual limit ${limit}). The Ref can adjust assignments.`] : [];
+    const limit = TRAVEL_ROLE_LIMITS[role];
+    return limit !== null && count > limit ? [role === "scout"
+      ? `Scout: ${count} assigned (normally 1). Scout for Places allows a second scout doing a different task; confirm the exception with the Ref.`
+      : `Guide: ${count} assigned (usual limit ${limit}). The Ref can adjust assignments.`] : [];
   });
 }
 
 /** Pure reducer: all requests are checked against the latest saved day and user permissions. */
 export function applyTravelAction(current, request, { user, actors, users, sessionId }) {
   if (!user?.active) throw new Error("This user is no longer connected.");
+  const changesEncounterRules = ["pace", "en", "role-adjust"].includes(request?.action)
+    || (request?.action === "overview" && ["travelEN", "restEN"].includes(request.field))
+    || (request?.action === "step" && request.step !== "complete");
+  if (current.session && current.step === "complete" && changesEncounterRules) {
+    current = { ...migrateTravelEN({ ...current, step: "pace" }), step: "complete" };
+  } else current = migrateTravelEN(current);
   const state = { ...initialTravelState(), ...structuredClone(current) };
   if (!current.adjusted && Number.isInteger(current.travelEN)) state.adjusted.travelEN = true;
   const available = id => actors.some(actor => actor.id === id && !actor.system?.isDead) || Object.hasOwn(state.guests, id);
@@ -95,7 +106,7 @@ export function applyTravelAction(current, request, { user, actors, users, sessi
       if (!["travelEN", "restEN", "hexes"].includes(request.field) || ![-1, 1].includes(request.delta)) throw new Error("Choose a travel EN, rest EN, or hex adjustment.");
       const total = (state[request.field] ?? 0) + request.delta;
       if (total < 0) throw new Error("The day's total cannot be negative.");
-      if (request.field !== "hexes" && total > 10) throw new Error("EN cannot exceed 10.");
+      if (request.field !== "hexes") validateEN(total);
       const record = state.records[request.actorId] ?? {};
       state.records[request.actorId] = { ...record, [request.field]: (record[request.field] ?? 0) + request.delta };
       state[request.field] = total;
@@ -115,7 +126,7 @@ export function applyTravelAction(current, request, { user, actors, users, sessi
       if (["hexes", "travelEN", "restEN"].includes(field)) {
         const value = request.delta === undefined ? request.value : (state[field] ?? 0) + request.delta;
         if (!Number.isInteger(value) || value < 0) throw new Error("Enter a non-negative whole number.");
-        if (field !== "hexes" && value > 10) throw new Error("EN cannot exceed 10.");
+        if (field !== "hexes") validateEN(value);
         state[field] = value;
         state.adjusted[field] = true;
       } else if (field === "lost") state.lost = Boolean(request.value);
@@ -137,7 +148,7 @@ export function applyTravelAction(current, request, { user, actors, users, sessi
         if (!Number.isInteger(request.index) || !state.encounters[request.index]) throw new Error("Check no longer exists.");
         if (!["result", "notes"].includes(request.field)) throw new Error("Unknown check field.");
         state.encounters[request.index][request.field] = String(request.value ?? "").slice(0, 4000);
-      } else state.encounters.push({ result: String(request.result ?? ""), notes: "", en: request.en ?? null, kind: request.kind === "Rest" || state.step === "rest" ? "Rest" : "Travel" });
+      } else state.encounters.push({ result: String(request.result ?? ""), notes: "", en: request.en ?? null, kind: request.kind === "Travel" ? "Travel" : request.kind === "Rest" || state.step === "rest" ? "Rest" : "Travel", encounterRules: ENCOUNTER_RULES });
       break;
     }
     case "vote": {
@@ -151,14 +162,14 @@ export function applyTravelAction(current, request, { user, actors, users, sessi
       requireGM();
       if (!TRAVEL_PACES.includes(request.pace)) throw new Error("Choose a travel pace.");
       state.pace = request.pace;
-      for (const [field, value] of Object.entries({ hexes: {slow:1,normal:2,fast:3}[request.pace], travelEN: {slow:8,normal:7,fast:6}[request.pace], restEN: {slow:8,normal:7,fast:6}[request.pace] })) {
+      for (const [field, value] of Object.entries({ hexes: TRAVEL_PACE_META[request.pace].hexes, travelEN: TRAVEL_PACE_META[request.pace].en, restEN: TRAVEL_PACE_META[request.pace].en })) {
         if (!state.adjusted[field] && state[field] == null) state[field] = value;
         else if (!state.adjusted[field] && current.pace) state[field] = value;
       }
       break;
     case "en":
       requireGM();
-      if (!Number.isInteger(request.en) || request.en < 1 || request.en > 10) throw new Error("EN must be a whole number from 1 to 10.");
+      validateEN(request.en);
       state.travelEN = request.en;
       state.adjusted.travelEN = true;
       break;
@@ -168,10 +179,10 @@ export function applyTravelAction(current, request, { user, actors, users, sessi
       if (!state.roster.includes(request.actorId) || !owns(actor)) throw new Error("You can only assign a traveling crow you own.");
       if (request.role !== "" && !TRAVEL_ROLES.includes(request.role)) throw new Error("Choose a travel role.");
       const count = state.roster.filter(id => id !== actor.id && state.roles[id] === request.role).length;
-      const limit = request.role === "guide" ? 1 : 3;
-      if (!gm && request.role && count >= limit) throw new Error(request.role === "guide"
+      const limit = TRAVEL_ROLE_LIMITS[request.role];
+      if (!gm && request.role && limit !== null && count >= limit && state.roles[actor.id] !== request.role) throw new Error(request.role === "guide"
         ? "Someone else has the guide role. Choose another role or ask the Ref to reassign it."
-        : "That role already has three travelers. Choose another role or ask the Ref.");
+        : "Someone else has the scout role. Scout for Places can allow a second scout doing a different task; ask the Ref to assign that exception.");
       // Ref assignments may exceed limits deliberately; the UI shows a non-blocking warning.
       if (request.role) state.roles[actor.id] = request.role;
       else delete state.roles[actor.id];
@@ -194,5 +205,5 @@ export function applyTravelAction(current, request, { user, actors, users, sessi
       return actor && (voter.isGM || actor.testUserPermission(voter, "OWNER"));
     });
   }));
-  return state;
+  return migrateTravelEN(state);
 }

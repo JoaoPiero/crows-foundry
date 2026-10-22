@@ -1,3 +1,4 @@
+import { migrateTravelEN } from "./encounter-rules.mjs";
 import { saveTravelJournalDay, refreshTravelJournalAccess } from "./travel-journal.mjs";
 import { applyTravelAction, initialTravelState } from "./travel-state.mjs";
 
@@ -39,7 +40,7 @@ export class CrowsTravel {
     return this.queue;
   }
 
-  static getState() { return game.settings.get(TRAVEL_SCOPE, "travelState") ?? initialTravelState(); }
+  static getState() { return migrateTravelEN(game.settings.get(TRAVEL_SCOPE, "travelState") ?? initialTravelState()); }
 
   static activate() {
     game.socket.on(SOCKET, async packet => {

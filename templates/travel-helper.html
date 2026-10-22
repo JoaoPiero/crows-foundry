@@ -14,17 +14,18 @@
       <strong>{{paceLabel}}</strong>
       {{#each metrics}}
       <label class="travel-metric">{{label}}
-        {{#if ../isGM}}<span><button type="button" data-adjust="{{field}}" data-delta="-1" aria-label="Decrease {{label}}">-</button><input type="number" min="0" step="1" data-overview="{{field}}" value="{{value}}" aria-label="{{label}}"><button type="button" data-adjust="{{field}}" data-delta="1" aria-label="Increase {{label}}">+</button></span>{{else}}<strong>{{value}}</strong>{{/if}}
+        {{#if ../isGM}}<span><button type="button" data-adjust="{{field}}" data-delta="-1" aria-label="Decrease {{label}}">-</button><input type="number" min="{{min}}" step="1" data-overview="{{field}}" value="{{value}}" aria-label="{{label}}"><button type="button" data-adjust="{{field}}" data-delta="1" aria-label="Increase {{label}}">+</button></span>{{else}}<strong>{{value}}</strong>{{/if}}
       </label>
       {{/each}}
       <label>{{#if isGM}}<input type="checkbox" data-overview="lost" {{#if state.lost}}checked{{/if}}> Lost{{else}}{{#if state.lost}}Lost{{else}}On track{{/if}}{{/if}}</label>
     </div>
     {{/if}}
     <div class="travel-body">
+      {{#if state.enMigration}}{{#if isGM}}<p class="travel-alert">This day’s old ENs were converted (travel {{state.enMigration.travelEN}}, rest {{state.enMigration.restEN}}). Review the new totals and role adjustments before continuing. Earlier check results are unchanged.</p>{{/if}}{{/if}}
       <section class="travel-stage">
         <h1>{{#if hasDay}}{{stage.title}}{{else}}Who's coming along?{{/if}}</h1>
         <p class="travel-intro">{{#if hasDay}}{{stage.hint}}{{else}}Select actors or add named hirelings below. You can edit the party later.{{/if}}</p>
-        {{#if rulesReference}}<p class="travel-rule-reference">{{rulesReference}} <span>(Playtest 2)</span></p>{{/if}}
+        {{#if rulesReference}}<p class="travel-rule-reference">{{rulesReference}} <span>(Playtest {{rulesEdition}})</span></p>{{/if}}
         {{#if isPaceStep}}{{#if hasDay}}
         <div class="travel-paces">
           {{#each paces}}<article class="travel-pace {{#if chosen}}chosen{{/if}}">
@@ -34,22 +35,28 @@
               {{#if ../isGM}}<button type="button" data-travel-action="pace" data-pace="{{id}}" aria-pressed="{{chosen}}">{{#if chosen}}Selected{{else}}Choose{{/if}}</button>{{/if}}
             </div>
           </article>{{/each}}
-        </div><p class="travel-footnote">Pace supplies starting values. Manually adjusted totals are preserved when pace changes. Apply speed, roads, waterways, and role outcomes in the overview.</p>
+        </div><p class="travel-footnote">Choose the route as well as the pace. Pace supplies starting values; manually adjusted totals are preserved when pace changes. Apply speed, roads, waterways, and role outcomes in the overview.</p>
         {{/if}}{{/if}}
         {{#if isTravelStep}}<div class="travel-callout">
-          {{#if hasTravelEN}}<h2>Travel EN {{travelEN}}</h2>{{#if isGM}}<button type="button" class="travel-roll-encounter">Roll encounter check</button>{{/if}}{{else}}<p>Set travel EN in the overview before rolling.</p>{{/if}}
-          <p>Checks are recorded below. The Ref determines the encounter and any consequences.</p>
+          {{#if hasTravelEN}}<h2>Travel EN {{travelEN}}</h2>{{#if isGM}}<button type="button" class="travel-roll-encounter">{{travelCheckLabel}}</button>{{/if}}{{else}}<p>Set travel EN in the overview before rolling.</p>{{/if}}
+          <p><strong>{{checks.travel}} of 2 daytime checks recorded.</strong> Roll ≤ EN: encounter; a 1 is immediate. The Ref determines the encounter.</p>
         </div>{{/if}}
         {{#if isExploreStep}}<div class="travel-callout">
           <h2>A stop along the way, or your destination?</h2>
-          <p>For a short point of interest, leave travel open while you explore. Use today's travel EN for encounters, then continue to camp when ready.</p>
+          <p>Run point-of-interest exploration in Dungeon Turns, leaving travel open. Use today's travel EN for any encounter checks there, then continue to camp when ready. After more than 3 DTs at a POI, the Ref may shorten today's travel by 1 or more hexes; record that ruling in the overview and day notes.</p>
           <p>Reached your destination? Conclude today's travel here without going through rest or Miasma. Today's records remain available until you start the next day.</p>
           {{#if isGM}}<button type="button" data-travel-action="step" data-step="complete">Conclude travel</button>{{/if}}
         </div>{{/if}}
         {{#if isRestStep}}<div class="travel-callout">
-          {{#if hasRestEN}}<h2>Rest EN {{restEN}}</h2>{{#if isGM}}<button type="button" class="travel-roll-encounter">Roll rest encounter check</button>{{/if}}{{else}}<p>Set rest EN in the overview before rolling.</p>{{/if}}
-          <p>Checks are recorded below. The Ref determines the encounter and any consequences.</p>
-        </div><p class="travel-footnote">Resolve food, rest activities, and recovery on character sheets. Resting in the Miasma does not restore expertise uses.</p>{{/if}}
+          {{#if hasRestEN}}<h2>Rest EN {{restEN}}</h2>{{#if isGM}}<button type="button" class="travel-roll-encounter">{{restCheckLabel}}</button>{{/if}}{{else}}<p>Set rest EN in the overview before rolling.</p>{{/if}}
+          <p><strong>{{checks.rest}} of 1 rest check recorded.</strong> Check when resting outdoors. Roll ≤ EN: encounter; a 1 is immediate.</p>
+        </div><p class="travel-footnote">Rest needs 6 uninterrupted hours in one place, including 4 hours of sleep, and at least 1 ration or equivalent food. Combat or other strenuous interruption means restarting the rest. Resolve recovery on character sheets; resting in the Miasma does not restore normal Effort.</p>
+        <details class="travel-disclosure"><summary>Rest activities, timing &amp; exhaustion</summary>
+          <p>Choose one rest activity: Craft Equipment, Good Night's Rest, Harvest, Identify Item, Repair Armor, Seclude Camp, or Tend Wounds, plus any granted by traits. Good Night's Rest grants 1 bonus Effort even in Miasma. Seclude Camp lowers rest EN by 1 (minimum 1); only one traveler can do it per rest, and its benefit does not require finishing the rest. The Ref applies this adjustment before rolling.</p>
+          <p>A completed rest restores Stamina, removes 1 wound of your choice, and clears all exhaustion wounds. Tend Wounds helps a different resting creature with at least 2 wounds lose 2 instead of 1, once per creature per rest. Each day without completing a rest adds 1 exhaustion wound. Track wound sources and remove them manually. A new eligible rest must begin at least 6 hours or 3 DTs after the previous rest finished.</p>
+          <p>Rest starts by ending the current DT without its usual end-turn encounter check. Halfway through rest, end effects that expire at DT end or whose UD are checked at DT end. A new DT starts when rest ends, including interruption. The dungeon timer does not perform this rest procedure.</p>
+          <p>Outside rest, an activity normally takes 2 uninterrupted hours, up to 4 per day; in DT play it resolves at DT end. Tend Wounds is limited to once per day this way and needs 4 hours of sleep afterward. See Rules Book, PDF pages 15–17 for details and exceptions.</p>
+        </details>{{/if}}
         {{#if showSheets}}
           {{#if isMiasmaStep}}<p>Open <strong>Lore & Notes → Miasma</strong> on a character sheet for resistance and effects.</p>{{/if}}
           {{#each members}}<div class="travel-member-row"><span>{{name}}{{#if ../isMiasmaStep}} · Cruelty {{cruelty}}{{/if}}</span>{{#if canOpen}}<button type="button" data-travel-actor="{{id}}">Open sheet</button>{{/if}}</div>{{/each}}
@@ -68,7 +75,16 @@
       {{/if}}{{/if}}
       {{#if hasDay}}{{#if isRolesStep}}
       <section class="travel-records travel-disclosure">
-        <p class="travel-footnote">The Ref uses each traveler’s +/− buttons to apply their contribution to the totals above. Optional roll results and notes are kept under <strong>Day notes & role outcomes</strong> on later steps, until the next day starts. Notes do not apply changes automatically.</p>
+        <p class="travel-footnote">Normally assign one guide and one scout; any number of travelers can support or track. Scout for Places allows a second scout doing a different task; the Ref assigns that exception. Unassigned travelers may assist an ally's risky task.</p>
+        <details class="travel-disclosure"><summary>Safe and risky task choices</summary>
+          <p><strong>Supporter:</strong> Safe: Fight the Miasma. Risky: Support Everyone.</p>
+          <p><strong>Guide:</strong> Safe: Normal Route. Risky: Secret Path or Shortcut. When starting the day lost, the guide's task is Risky: Back on Track.</p>
+          <p><strong>Scout:</strong> Safe: Scout for Danger or Scout for Places. Risky: Scout for Shelter or Treasure Hunt.</p>
+          <p><strong>Tracker:</strong> Safe: Forage. Risky: Hunt or Track Specific Creature; the Ref must agree the chosen creature could be found on this journey.</p>
+          <p>Record the choice, any roll, and the Ref's outcome below. Use Rules Book, PDF pages 25–27 for task results. Extra encounter checks, food, treasures, shelter, and other consequences are resolved manually.</p>
+        </details>
+        {{#if state.lost}}<p class="travel-alert">The party is lost. Resolve the guide's Back on Track task and its timing with the Ref; changing a role or entering a result does not clear Lost automatically.</p>{{/if}}
+        <p class="travel-footnote">The Ref uses each traveler’s +/− buttons to apply their contribution to the totals above. Task choices, roll results, and notes are kept under <strong>Day notes & role outcomes</strong> on later steps, until the next day starts. Notes do not apply changes automatically.</p>
         {{#each warnings}}<p class="travel-alert">{{this}}</p>{{/each}}
         {{#each roleMembers}}
         <article class="travel-record">
@@ -83,8 +99,8 @@
               {{#if ../canAdjustRole}}<button type="button" data-role-adjust="{{field}}" data-member="{{actorId}}" data-delta="1" aria-label="Increase {{name}} {{label}}">+</button>{{/if}}
             </div>{{/each}}
           </div>
-          <details class="travel-role-notes" data-role-notes="{{id}}" {{#if notesOpen}}open{{/if}}><summary>Optional roll & notes</summary>
-          {{#if canRecord}}<label>Result <input type="text" data-record="result" data-member="{{id}}" value="{{result}}" placeholder="Roll, tier, skipped, or any notation" aria-label="Result for {{name}}"></label><label>Outcome / ruling <textarea data-record="notes" data-member="{{id}}" rows="2" aria-label="Outcome for {{name}}">{{notes}}</textarea></label>{{else}}<p class="travel-prewrap">{{result}}</p><p class="travel-prewrap">{{notes}}</p>{{/if}}
+          <details class="travel-role-notes" data-role-notes="{{id}}" {{#if notesOpen}}open{{/if}}><summary>Task, optional roll &amp; notes</summary>
+          {{#if canRecord}}<label>Task / result <input type="text" data-record="result" data-member="{{id}}" value="{{result}}" placeholder="Safe: Forage — no roll; Risky: Hunt — tier 2" aria-label="Task or result for {{name}}"></label><label>Outcome / ruling <textarea data-record="notes" data-member="{{id}}" rows="2" aria-label="Outcome for {{name}}">{{notes}}</textarea></label>{{else}}<p class="travel-prewrap">{{result}}</p><p class="travel-prewrap">{{notes}}</p>{{/if}}
           </details>
         </article>{{/each}}
       </section>
@@ -94,13 +110,13 @@
         {{#each referenceTables}}<div class="travel-reference-link">{{#if available}}<button type="button" data-reference-table="{{name}}" title="Open {{source}}">{{name}}</button>{{else}}<span>{{name}}</span>{{#if ../isGM}}<small>{{#if ../referenceError}}{{../referenceError}}{{else}}Import your Ref Book PDF with Crows PDF Importer to use this table.{{/if}}</small>{{/if}}{{/if}}<small>{{reference}}</small></div>{{/each}}
         {{#if isGM}}{{#if showOtherTables}}<details class="travel-disclosure"><summary>All world tables</summary>
           {{#if tables.length}}<div class="travel-table-picker"><select name="travelTable" aria-label="World table"><option value="">Choose a world table…</option>{{#each tables}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}{{#if reference}} — {{reference}}{{/if}}</option>{{/each}}</select><button type="button" class="travel-open-table">Open table</button></div>{{else}}<p class="travel-footnote">Import a table to open it here. Book references remain available.</p>{{/if}}
-          <p class="travel-footnote"><em>Don’t see the table you’re looking for? Import it from its compendium into the world’s Rollable Tables directory.</em></p>
+          <p class="travel-footnote"><em>To make another table available, import it from its compendium into the world’s Rollable Tables directory.</em></p>
         </details>{{/if}}{{/if}}
       </aside>
       {{/if}}
       {{#if showEncounterRecords}}
       <section class="travel-disclosure"><h2>Encounter records</h2>
-        {{#each encounterRecords}}<div class="travel-record"><div class="travel-member-row"><p>{{#if kind}}{{kind}} check{{else}}Check{{/if}} (recorded EN: {{en}})</p>{{#if ../isGM}}<button type="button" class="travel-cancel" data-delete-check="{{@index}}" data-expected="{{expected}}" title="Remove this record from the helper. The chat roll is unchanged." aria-label="Delete encounter record">Delete entry</button>{{/if}}</div>
+        {{#each encounterRecords}}<div class="travel-record"><div class="travel-member-row"><p>{{#if kind}}{{kind}} check{{else}}Check{{/if}} (recorded EN: {{en}}){{#if legacy}} · Playtest 2{{/if}}</p>{{#if ../isGM}}<button type="button" class="travel-cancel" data-delete-check="{{@index}}" data-expected="{{expected}}" title="Remove this record from the helper. The chat roll is unchanged." aria-label="Delete encounter record">Delete entry</button>{{/if}}</div>
           {{#if ../canEditChecks}}<label>Result <input type="text" data-check="result" data-index="{{@index}}" value="{{result}}" aria-label="Encounter result"></label><label>Ref notes <textarea data-check="notes" data-index="{{@index}}" rows="2">{{notes}}</textarea></label>{{else}}<p class="travel-prewrap">{{result}} — {{notes}}</p>{{/if}}
         </div>{{/each}}
         {{#if canEditChecks}}<button type="button" class="travel-add-check">Add manual encounter record</button>{{/if}}

@@ -1,3 +1,5 @@
+import { DUNGEON_EN, ENCOUNTER_RULES, migrateDungeonEN, validateEN } from "../encounter-rules.mjs";
+import { evaluateEncounterCheck, encounterOutcomeHTML } from "../encounter-check.mjs";
 import { timerRemaining, updateTimer, timerDisplay } from "../timer-state.mjs";
 /**
  * CrowsDungeonTimer
@@ -26,14 +28,15 @@ export class CrowsDungeonTimer extends Application {
    * Retrieves the current synchronized world timer state
    */
   static getState() {
-    return game.settings.get("fvtt-crows-system", "dungeonTimerState") || {
+    return migrateDungeonEN(game.settings.get("fvtt-crows-system", "dungeonTimerState") || {
       turn: 1,
       durationMinutes: 30,
       remainingSeconds: 1800,
       isRunning: false,
-      en: 9,
+      en: DUNGEON_EN,
+      encounterRules: ENCOUNTER_RULES,
       lastTick: Date.now()
-    };
+    });
   }
 
   /**
@@ -57,6 +60,10 @@ export class CrowsDungeonTimer extends Application {
     if (!this.isAuthority()) {
       ui.notifications.warn("The active GM controls the Dungeon Turn timer.");
       return;
+    }
+    if (Object.hasOwn(updates, "en")) {
+      validateEN(updates.en);
+      updates = { ...updates, enMigration: null };
     }
     const merged = updateTimer(this.getState(), updates, this.now());
     await game.settings.set("fvtt-crows-system", "dungeonTimerState", merged);
@@ -145,7 +152,7 @@ export class CrowsDungeonTimer extends Application {
     html.find(".btn-roll-en").click(async ev => {
       ev.preventDefault();
       const state = CrowsDungeonTimer.getState();
-      await game.crows.rollEncounterCheck(state.en || 9);
+      await game.crows.rollEncounterCheck(state.en);
     });
 
     // GM: Settings - Duration Presets
@@ -158,11 +165,17 @@ export class CrowsDungeonTimer extends Application {
       });
     });
 
-    // GM: Settings - Encounter DC
+    // GM: Settings - Encounter Number
     html.find(".btn-en").click(async ev => {
       ev.preventDefault();
-      const en = parseInt(ev.currentTarget.dataset.en, 10) || 9;
+      const en = Number(ev.currentTarget.dataset.en);
       await CrowsDungeonTimer.updateState({ en: en });
+    });
+
+    html.find(".btn-apply-en").click(async ev => {
+      ev.preventDefault();
+      try { await CrowsDungeonTimer.updateState({ en: Number(html.find(".input-en").val()) }); }
+      catch (error) { ui.notifications.warn(error.message); }
     });
 
     // GM: Settings - Set Turn #
@@ -342,7 +355,7 @@ export class CrowsDungeonTimer extends Application {
   }
 
   /**
-   * Resolves the end of a Dungeon Turn according to MCDM Crows Playtest 2 rules
+   * Resolves the end of a Dungeon Turn according to MCDM Crows Playtest 3 rules
    */
   async endTurn() {
     const expectedTurn = CrowsDungeonTimer.getState().turn;
@@ -363,39 +376,15 @@ export class CrowsDungeonTimer extends Application {
     await CrowsDungeonTimer._writeState({ isRunning: false, resolvingTurn: true });
     const currentTurn = state.turn || 1;
     const nextTurn = currentTurn + 1;
-    const en = state.en || 9;
+    const en = state.en;
 
     // 1. Play Gong Sound
     if (timerRemaining(state, CrowsDungeonTimer.now()) > 0) this._playGongSound();
 
     // 2. Perform Encounter Check (1d10 vs EN)
-    const roll = new Roll("1d10");
-    await roll.evaluate();
-    const result = roll.total;
-
-    let encounterOutcome = "";
-    if (result === 10) {
-      encounterOutcome = `
-        <div class="outcome doom">
-          <i class="fas fa-skull-crossbones"></i> IMMEDIATE ENCOUNTER! (Rolled 10)
-        </div>
-        <p class="flavor-sub">Monsters ambush or stumble upon the party right now!</p>
-      `;
-    } else if (result >= en) {
-      encounterOutcome = `
-        <div class="outcome mixed">
-          <i class="fas fa-exclamation-triangle"></i> ENCOUNTER WARNING (Rolled ${result} &ge; EN ${en})
-        </div>
-        <p class="flavor-sub">Signs/sounds of a coming encounter are detected. The encounter occurs during the next Dungeon Turn!</p>
-      `;
-    } else {
-      encounterOutcome = `
-        <div class="outcome success">
-          <i class="fas fa-shield-alt"></i> ALL QUIET (Rolled ${result} &lt; EN ${en})
-        </div>
-        <p class="flavor-sub">No encounter detected. The dungeon remains eerily silent.</p>
-      `;
-    }
+    const check = await evaluateEncounterCheck(en);
+    const { roll, result } = check;
+    const encounterOutcome = encounterOutcomeHTML(check);
 
     // Greed bonus calculation for next turn
     let nextGreed = "";
@@ -422,6 +411,7 @@ export class CrowsDungeonTimer extends Application {
               <li><strong>Roll Usage Dice:</strong> Torches, Lanterns, and spells tracked in UD.</li>
               <li><strong>Condition Removal:</strong> Remove <em>Weakened</em>, <em>Blessed</em>, and <em>Vulnerable</em>.</li>
               <li><strong>Knocked-out NPCs:</strong> Wake up now.</li>
+              <li><strong>Excess magic wearables:</strong> Anyone over their allowance gains 1d6 wounds and cannot rest. The Ref rolls and applies these wounds.</li>
               <li><strong>Next Turn Greed:</strong> ${nextGreed}.</li>
             </ul>
           </div>

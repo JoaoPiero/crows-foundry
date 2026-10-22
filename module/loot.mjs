@@ -1,6 +1,7 @@
 import { escapeHTML } from "./chat-state.mjs";
 import * as inventory from "./inventory.mjs";
 import { activeDefense, isSuit } from "./equipment-rules.mjs";
+import { isMagicLocation, isLegacyMagicLocation, isWearable } from "./wearables.mjs";
 import { enqueueAction } from "./action-queue.mjs";
 /** Single scene items and authoritative inventory transfers. */
 import { beltCapacity, canStack, stackAmount, goldStack } from "./inventory.mjs";
@@ -251,13 +252,13 @@ export class CrowsLoot {
   static maxBackpack(actor) { return inventory.maxBackpack(actor); }
 
   /** Can an item of `count` slots sit at `location` on `actor`? */
-  static fits(actor, location, count = 1, excludeId = null) { return inventory.fits(actor, location, count, excludeId); }
+  static fits(actor, location, count = 1, excludeId = null, item = null) { return inventory.fits(actor, location, count, excludeId, item); }
 
   /** First location where an item of `count` slots fits, else "ground". */
   static findFreeSlot(actor, count = 1, excludeId = null) { return inventory.findFreeSlot(actor, count, excludeId); }
 
   /** Can an item of `count` slots be anchored at `location` at all (ignoring what's there now)? */
-  static validAnchor(actor, location, count = 1) { return inventory.validAnchor(actor, location, count); }
+  static validAnchor(actor, location, count = 1, item = null) { return inventory.validAnchor(actor, location, count, item); }
 
   /**
    * Move an item that already belongs to `actor` to `location`, relocating anything in the way.
@@ -265,7 +266,7 @@ export class CrowsLoot {
    */
   static async placeItem(actor, item, location) {
     const count = Math.max(1, Number(item.system.slots) || 1);
-    if (!CrowsLoot.validAnchor(actor, location, count)) {
+    if (!CrowsLoot.validAnchor(actor, location, count, item)) {
       ui.notifications.warn(`${item.name} takes ${count} slot${count > 1 ? "s" : ""} and can't go there.`);
       return null;
     }
@@ -281,16 +282,17 @@ export class CrowsLoot {
     const bp = Array.from({ length: CrowsLoot.maxBackpack(actor) }, (_, i) => `backpack${i + 1}`);
     const order = actor.type === "crow" ? [...Array.from({ length: beltCapacity(actor) }, (_, i) => `belt${i + 1}`), "hand1", "hand2", ...bp] : bp;
 
-    const freeAt = (loc, c) => CrowsLoot.validAnchor(actor, loc, c)
+    const freeAt = (loc, c, candidate) => CrowsLoot.validAnchor(actor, loc, c, candidate)
       && CrowsLoot.spanFor(loc, c).every(s => !claimed.has(s) && (!occ[s] || displacedIds.has(occ[s].id)));
 
     for (const other of displaced) {
       const c = Math.max(1, Number(other.system.slots) || 1);
       // Armor is only worn from backpack slots, so a displaced suit stays in the backpack when it can.
       const suit = isSuit(other), preferred = suit ? [...bp, ...order.filter(loc => !bp.includes(loc))] : order;
-      let dest = (oldLocation && !CrowsLoot.MAGIC_SLOTS.includes(oldLocation) === !CrowsLoot.MAGIC_SLOTS.includes(other.system.location)
-                  && (!suit || bp.includes(oldLocation)) && freeAt(oldLocation, c)) ? oldLocation : null;
-      if (!dest) dest = preferred.find(loc => freeAt(loc, c)) ?? "ground";
+      const wasMagic = loc => isMagicLocation(loc) || isLegacyMagicLocation(loc);
+      let dest = (oldLocation && wasMagic(oldLocation) === wasMagic(other.system.location)
+                  && (!suit || bp.includes(oldLocation)) && freeAt(oldLocation, c, other)) ? oldLocation : null;
+      if (!dest) dest = preferred.find(loc => freeAt(loc, c, other)) ?? "ground";
       if (dest === "ground" && actor.type === "crow") {
         ui.notifications.warn("There is no room to move the displaced item. Free an inventory slot first.");
         return null;
@@ -443,11 +445,16 @@ export class CrowsLoot {
     const user = game.users.get(userId);
     if (!CrowsLoot.canTransfer(source, target, user)) return null;
     if (target.type === "loot" && target.items.size > 0) return null;
+    if (isMagicLocation(location) && !isWearable(item)) {
+      ui.notifications.warn("Only wearable accessories can go in magic item slots.");
+      return null;
+    }
     const data = item.toObject();
     delete data._id;
+    if (data.system.isWearable == null && isWearable(item)) data.system.isWearable = true;
     const count = Math.max(1, Number(data.system?.slots) || 1);
     let loc = "ground";
-    if (target.type !== "loot") loc = (location && CrowsLoot.fits(target, location, count)) ? location : CrowsLoot.findFreeSlot(target, count);
+    if (target.type !== "loot") loc = (location && CrowsLoot.fits(target, location, count, null, item)) ? location : CrowsLoot.findFreeSlot(target, count);
     if (!loc) { ui.notifications.warn(`${target.name} has no room for ${item.name}.`); return null; }
     foundry.utils.setProperty(data, "system.location", loc);
     const [created] = await target.createEmbeddedDocuments("Item", [data], { crowsTransfer: true });
@@ -522,10 +529,15 @@ export class CrowsLoot {
     if (!user.isGM && (target.type === "loot" || !target.testUserPermission(user, "OWNER"))) return null;
     if (!user.isGM && !item.testUserPermission(user, "LIMITED")) return null;
     if (target.type === "loot" && target.items.size > 0) return null;
+    if (isMagicLocation(location) && !isWearable(item)) {
+      ui.notifications.warn("Only wearable accessories can go in magic item slots.");
+      return null;
+    }
     const slots = item.system.slots || 1;
-    const loc = target.type === "loot" ? "ground" : location && this.fits(target, location, slots) ? location : this.findFreeSlot(target, slots);
+    const loc = target.type === "loot" ? "ground" : location && this.fits(target, location, slots, null, item) ? location : this.findFreeSlot(target, slots);
     if (!loc) return ui.notifications.warn("No free inventory slot.");
     const raw = foundry.utils.deepClone(item.toObject());
+    if (raw.system.isWearable == null && isWearable(item)) raw.system.isWearable = true;
     raw.system.location = loc;
     const [created] = await target.createEmbeddedDocuments("Item", [raw], { crowsTransfer: true });
     return created;

@@ -20,12 +20,13 @@ test("shared roller keeps dungeon wording and uses travel timing without rolling
   assert.match(messages.at(-1).content, /Rest Encounter Check/);
   assert.match(messages.at(-1).content, /during the rest/);
   assert.doesNotMatch(messages.at(-1).content, /travel day|Dungeon Turn/);
-  result = 7; await rollEncounterCheck(8, { travel: true });
+  result = 9; await rollEncounterCheck(8, { travel: true });
   assert.match(messages.at(-1).content, /ALL QUIET/);
-  result = 10; await rollEncounterCheck(10, { travel: true });
+  result = 1; await rollEncounterCheck(10, { travel: true });
   assert.match(messages.at(-1).content, /IMMEDIATE ENCOUNTER/);
   assert.doesNotMatch(messages.at(-1).content, /Monsters|ambush/);
+  result = 10;
   assert.deepEqual(await rollEncounterCheck(11, { travel: true }), {result: 10, en: 11});
-  assert.match(messages.at(-1).content, /ALL QUIET/);
+  assert.match(messages.at(-1).content, /ENCOUNTER WARNING/);
   await assert.rejects(rollEncounterCheck(-1), /whole number/);
 });

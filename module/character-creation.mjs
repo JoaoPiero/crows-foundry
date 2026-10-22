@@ -1,13 +1,18 @@
 import { spanFor, validAnchor } from "./inventory.mjs";
 import { beltCapacity } from "./inventory.mjs";
 import { supplyPreset } from "./supplies.mjs";
+import { EXPERTISES_CONFIG } from "./expertises.mjs";
 /** Pure creation rules. Game content is loaded from the user's generated packs. */
 export const CHARACTERISTICS = ["agility", "mind", "strength"];
 export const CREATOR_SCOPE = "fvtt-crows-system";
 export const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g,
   char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const clone = value => JSON.parse(JSON.stringify(value));
-export const expertiseKey = name => name.slice(0, 1).toLowerCase() + name.slice(1).replace(/\s/g, "");
+const expertiseKeys = new Map(Object.values(EXPERTISES_CONFIG).flat().flatMap(entry => [
+  [entry.label.toLowerCase(), entry.key], [entry.key.toLowerCase(), entry.key]
+]));
+expertiseKeys.set("magical lore", "magicLore"); // Printed Noble background spelling.
+export const expertiseKey = name => expertiseKeys.get(String(name ?? "").trim().replace(/\s+/g, " ").toLowerCase()) ?? null;
 
 export function primaryChoices(background) {
   return background.characteristicAt2.includes("Any") ? [...CHARACTERISTICS]
@@ -41,7 +46,7 @@ export function validateBackgrounds(data) {
       || !background.trait?.name || !background.trait?.tree
       || !Array.isArray(background.startingKit) || !background.startingKit.length
       || background.startingKit.some(item => !item.name || !Number.isInteger(item.quantity) || item.quantity < 1)
-      || !Array.isArray(background.expertises) || background.expertises.some(e => !e.name || !Number.isInteger(e.uses) || e.uses < 1 || e.uses > 2)
+      || !Array.isArray(background.expertises) || background.expertises.some(e => !expertiseKey(e.name) || (e.uses !== undefined && (!Number.isInteger(e.uses) || e.uses < 1 || e.uses > 2)))
       || !Array.isArray(background.pets) || !Number.isInteger(background.extraGold) || background.extraGold < 0) {
       throw new Error(`Invalid background data: ${background.name ?? "unnamed"}. Rebuild playtest content.`);
     }
@@ -71,7 +76,7 @@ export function arrangeEquipment(items) {
     if (prefix === "hand" && /cumbersome/i.test(item.system.traits ?? "")) return false;
     for (let start = 1; start <= limit - width + 1; start++) {
       const location = `${prefix}${start}`;
-      if (!validAnchor({ type: "crow", items }, location, width)) continue;
+      if (!validAnchor({ type: "crow", items }, location, width, item)) continue;
       const slots = spanFor(location, width);
       if (slots.some(slot => used.has(slot))) continue;
       slots.forEach(slot => used.add(slot));
@@ -133,7 +138,11 @@ export function buildCrowPlan({ background, draft, equipment, traits, monsters =
   if (trait.system.tree === "Reputation" && !draft.traitChoice?.trim()) throw new Error("Name the village merchant for your starting Reputation trait.");
   items.push(trait);
   const overflow = arrangeEquipment(items);
-  const expertises = Object.fromEntries(background.expertises.map(entry => [expertiseKey(entry.name), { value: entry.uses, max: entry.uses }]));
+  const expertises = Object.fromEntries(background.expertises.map(entry => {
+    const key = expertiseKey(entry.name);
+    if (!key) throw new Error(`Unknown starting expertise: ${entry.name}. Review the background content before creating this Crow.`);
+    return [key, { trained: true }];
+  }));
   const pets = background.pets.map(name => cleanDocument(uniqueEntry(monsters, name, "monster")));
   const biography = `<h2>${escapeHTML(draft.name.trim())}</h2><p>${escapeHTML(draft.feature.trim())}</p>`
     + `<h3>NPC connection: ${escapeHTML(draft.connectionName.trim())}</h3><p>${escapeHTML(draft.relationship.trim()).replace(/\r?\n/g, "<br>")}</p>`
@@ -142,7 +151,7 @@ export function buildCrowPlan({ background, draft, equipment, traits, monsters =
     + (pets.length ? `<p><strong>Starting pets:</strong> ${pets.map(pet => escapeHTML(pet.name)).join(", ")}</p>` : "");
   const crow = { name: draft.name.trim(), type: "crow", img: "icons/svg/cowled.svg", ownership: { [userId]: 3 },
     system: { background: background.name, characteristics, stamina: { value: background.stamina, max: background.stamina },
-      speed: 5, coins: 0, expertises, biography }, items,
+      speed: 5, coins: 0, effort: { value: 2, max: 2 }, expertises, biography }, items,
     flags: { [CREATOR_SCOPE]: { creation: { version: 1, backgroundRoll: background.roll, goldRoll: draft.gold,
       feature: draft.feature.trim(), connection: { ...connection, name: draft.connectionName.trim(), benefit: connection.name, relationship: draft.relationship.trim() },
       traitChoice: draft.traitChoice ?? "", totalXP: 0 } } } };

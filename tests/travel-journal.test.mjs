@@ -40,6 +40,23 @@ test("preview records totals, adjustments, party, lost status, encounters, and e
   assert.match(html, /<td>Hex allowance<\/td><td>2<\/td><td>\+0<\/td><td>\+1<\/td><td>3<\/td>/);
 });
 
+test("journals preserve manual safe/risky tasks and completed legacy EN semantics", () => {
+  const f = fixture();
+  const state = { ...f.state(), encounterRules: 2, travelEN: 8, restEN: 8,
+    roles: { a: "tracker", guest: "scout" },
+    records: { a: { result: "Safe: Forage — no roll", notes: "Food resolved manually" },
+      guest: { result: "Risky: Treasure Hunt — tier 2", notes: "Old outcome kept" } },
+    encounters: [{ kind: "Travel", en: 8, result: "10: old immediate encounter", encounterRules: 2 }] };
+  const before = structuredClone(state);
+  const html = travelJournalHTML(state, game.actors.contents);
+  assert.match(html, /Safe: Forage — no roll/);
+  assert.match(html, /Risky: Treasure Hunt — tier 2/);
+  assert.match(html, /10: old immediate encounter/);
+  assert.match(html, /Encounter rules:<\/strong> Playtest 2/);
+  assert.match(html, /<td>Travel EN<\/td><td>7<\/td><td>\+0<\/td><td>\+1<\/td><td>8<\/td>/);
+  assert.deepEqual(state, before);
+});
+
 test("automatic journal setting is world-scoped and enabled by default", () => {
   fixture();
   const registrations = new Map();

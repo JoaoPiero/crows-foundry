@@ -100,3 +100,50 @@ test("failed turn publication retains a claim rather than repeating the encounte
   await f.timer.endTurn();
   assert.equal(rolls, 1); assert.equal(f.state().resolvingTurn, true);
 });
+
+
+test("End Turn uses v3 boundary outcomes and the migrated EN in one combined card", async () => {
+  for (const [result, expected] of [[1,"IMMEDIATE ENCOUNTER"],[3,"ENCOUNTER WARNING"],[4,"ALL QUIET"],[10,"ALL QUIET"]]) {
+    const f = setup({...initial(),en:9});
+    const messages = [];
+    let rolls = 0;
+    globalThis.Roll = class {
+      constructor(formula) { assert.equal(formula,"1d10"); }
+      async evaluate() { rolls++; this.total = result; }
+      async toMessage(message) { messages.push(message); }
+    };
+    await f.timer.endTurn();
+    assert.equal(rolls,1);
+    assert.equal(messages.length,1);
+    assert.match(messages[0].content,new RegExp(expected));
+    assert.match(messages[0].content,/vs EN 3/);
+    assert.match(messages[0].content,/DUNGEON TURN 1 ENDED/);
+    assert.equal(f.state().en,3);
+    assert.equal(f.state().encounterRules,3);
+    assert.equal(f.state().turn,2);
+  }
+});
+
+test("manual timer button uses saved migrated EN; presets and custom edits persist v3 values", async () => {
+  const f = setup({...initial(),en:8});
+  const handlers = new Map(), calls = [];
+  f.timer._activateDraggable = () => {};
+  f.timer._startLocalTimerLoop = () => {};
+  let input = "1";
+  f.timer.activateListeners({find: selector => ({click: fn => handlers.set(selector,fn),val:()=>input})});
+  game.crows = {rollEncounterCheck: async en => calls.push(en)};
+  const event = en => ({preventDefault(){},currentTarget:{dataset:{en}}});
+  await handlers.get(".btn-roll-en")(event());
+  assert.deepEqual(calls,[4]);
+  assert.equal(f.writes(),0);
+  await handlers.get(".btn-en")(event("5"));
+  assert.equal(f.state().en,5);
+  assert.equal(CrowsDungeonTimer.getState().en,5);
+  assert.equal(f.state().enMigration,null);
+  await handlers.get(".btn-apply-en")(event());
+  assert.equal(f.state().en,1);
+  const before = f.writes();
+  for (const bad of ["0","1.5",""]) { input=bad; await handlers.get(".btn-apply-en")(event()); }
+  assert.equal(f.writes(),before);
+  assert.equal(f.state().en,1);
+});

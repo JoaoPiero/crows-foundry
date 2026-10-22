@@ -121,9 +121,20 @@
         <label><input type="checkbox" name="system.isShield" {{checked system.isShield}}/> Shield (hand only)</label>
         <label><input type="checkbox" name="system.isSpellbook" {{checked system.isSpellbook}}/> Spellbook</label>
       </div>
+      <div class="form-group flexrow">
+        <label>Wearable magic accessory</label>
+        <select name="system.isWearable">
+          <option value="" {{#if (eq wearableMode "")}}selected{{/if}}>Automatic (imported or legacy)</option>
+          <option value="true" {{#if (eq wearableMode "true")}}selected{{/if}}>Yes</option>
+          <option value="false" {{#if (eq wearableMode "false")}}selected{{/if}}>No</option>
+        </select>
+      </div>
+      <p class="wearable-hint">{{#if isWearable}}Eligible for a shared magic slot.{{else}}Not classified as a wearable magic accessory.{{/if}} Choose Yes for custom wearable magic items. Armor and shields use their normal slots.</p>
       {{#if system.isSpellbook}}
       <div class="spellbook-details-panel flexcol">
-        <p class="spellbook-cast-hint"><i class="fas fa-info-circle"></i> Cast makes a Mind test. Apply expertise, then resolve the spell's effects and any chaos/backlash. Use the separate UD button when a book usage check is due; it rolls and updates the pool.</p>
+        <label>Spell rank <input type="number" name="system.spellRank" value="{{system.spellRank}}" min="0" max="5" step="1" /></label>
+        <p class="spellbook-cast-hint">0–5; leave blank to use imported metadata or choose when casting.</p>
+        <p class="spellbook-cast-hint"><i class="fas fa-info-circle"></i> Cast makes a Mind test. Settle Effort and any choice of a lower result before Chaos and spell effects. A final non-doom tier 1 needs 1d10 + spell rank for Chaos; 8+ causes backlash. Use the separate UD button for book usage; duration dice are separate.</p>
         {{#if (and hasCaster (or (eq system.location "hand1") (eq system.location "hand2")))}}<button type="button" class="item-cast"><i class="fas fa-hat-wizard"></i> Cast Spell</button>{{/if}}
       </div>
       {{/if}}

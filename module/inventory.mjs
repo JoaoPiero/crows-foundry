@@ -1,4 +1,5 @@
 /** Inventory rules shared by sheets and document updates. */
+import { isMagicLocation, isWearable } from "./wearables.mjs";
 export const isGold = item => item.type === "equipment" && item.system?.isGold === true;
 export function goldTotal(items) {
   return Array.from(items).reduce((total, item) => total
@@ -42,7 +43,7 @@ export async function restoreUsageDice(actor, event) {
   const max = item?.system.consumable?.maxUD ?? 0;
   if (!actor.isOwner || max <= 0) return;
   if (!await Dialog.confirm({ title: "Restore usage dice",
-    content: "<p>Have you completed the required rest, refill, or other replenishment? This restores all usage dice.</p>" })) return;
+    content: "<p>Confirm that the required rest, refill, or other replenishment is complete. This restores all usage dice.</p>" })) return;
   return item.update({ "system.consumable.currentUD": max });
 }
 
@@ -87,7 +88,8 @@ export function occupiedBeltEnd(items) {
   }, 0);
 }
 
-export const MAGIC_SLOTS = ["head", "neck", "waist", "gloves", "ring", "boots"];
+// Compatibility export: callers testing arbitrary locations must use isMagicLocation.
+export const MAGIC_SLOTS = ["magic1", "magic2", "magic3"];
 
 export function spanFor(location, count = 1) {
     count = Math.max(1, count);
@@ -111,8 +113,8 @@ export function maxBackpack(actor) {
     return actor.type === "crow" ? 10 : Math.max(0, Number(actor.system?.slots) || 0);
   }
 
-export function fits(actor, location, count = 1, excludeId = null) {
-  if (!validAnchor(actor, location, count)) return false;
+export function fits(actor, location, count = 1, excludeId = null, item = null) {
+  if (!validAnchor(actor, location, count, item)) return false;
   if (location === "ground" || location === "stash") return true;
   const occupied = occupancy(actor, excludeId);
   return spanFor(location, count).every(slot => !occupied[slot]);
@@ -126,10 +128,10 @@ export function findFreeSlot(actor, count = 1, excludeId = null) {
   }
 
 /** Only recognized anchors are valid; the same bounds apply to fit checks and placement. */
-export function validAnchor(actor, location, count = 1) {
+export function validAnchor(actor, location, count = 1, item = null) {
   if (!Number.isSafeInteger(count) || count < 1 || !location) return false;
   if (location === "ground" || location === "stash") return actor.type !== "crow";
-  if (MAGIC_SLOTS.includes(location)) return count === 1;
+  if (isMagicLocation(location)) return ["crow", "monster"].includes(actor.type) && isWearable(item);
   if (/^hand[12]$/.test(location)) return actor.type === "crow" && (location === "hand1" || count === 1);
   const match = /^(backpack|slot|belt)([1-9]\d*)$/.exec(location);
   if (!match) return false;

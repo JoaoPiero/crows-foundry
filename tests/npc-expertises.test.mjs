@@ -10,7 +10,7 @@ function actor(entries = []) {
   return { name: "NPC", isOwner: true, system: { customExpertises: entries },
     async update(data) { this.system.customExpertises = data["system.customExpertises"]; } };
 }
-const draft = { name: "Crow Whispering", notes: "Communicate with corvids.", value: 1, max: 2 };
+const draft = { name: "Crow Whispering", notes: "Communicate with corvids." };
 
 test("add, edit, and delete preserve stable IDs and unrelated expertises", async () => {
   const npc = actor([{ id: "other", ...draft }]);
@@ -23,9 +23,9 @@ test("add, edit, and delete preserve stable IDs and unrelated expertises", async
   assert.deepEqual(npc.system.customExpertises, [{ id: "other", ...draft }]);
 });
 
-test("invalid use counts, stale entries, and observers cannot write", async () => {
+test("empty names, stale entries, and observers cannot write", async () => {
   const npc = actor();
-  for (const invalid of [{ name: " " }, { value: -1 }, { value: 3 }, { max: -1 }, { value: NaN }, { max: 1.5 }]) {
+  for (const invalid of [{ name: " " }]) {
     await assert.rejects(saveNpcExpertise(npc, undefined, { ...draft, ...invalid }));
   }
   await assert.rejects(saveNpcExpertise(npc, "deleted", draft), /removed/);
@@ -46,12 +46,4 @@ test("editor includes every Crow expertise and preserves custom names without wr
   showNpcExpertiseDialog(npc);
   assert.ok(config.buttons.cancel);
   assert.doesNotMatch(config.content, /data-delete/);
-});
-
-test("Recover All still restores every expertise from the sheet", async () => {
-  const sheet = new CrowsMonsterSheet();
-  sheet.actor = actor([{ id: "a", ...draft, value: 0 }]);
-  sheet.isEditable = true;
-  await sheet._onExpertiseAction({ preventDefault() {}, stopPropagation() {}, currentTarget: { dataset: { npcExpertiseAction: "recover" } } });
-  assert.equal(sheet.actor.system.customExpertises[0].value, 2);
 });

@@ -1,5 +1,6 @@
-import { VILLAGE_ENTRY_TYPE, VILLAGE_LABELS, VILLAGE_STATUSES, escapeVillageText, newVillageEntry,
-  startingInstitutions, villageEntries, salePercentage, addCrowToVillage, rollVillageEvent, crowVillageEntry } from "../village.mjs";
+import { VILLAGE_CYCLE_DAYS, VILLAGE_ENTRY_TYPE, VILLAGE_LABELS, VILLAGE_STATUSES, escapeVillageText, newVillageEntry,
+  startingInstitutions, villageEntries, salePercentage, addCrowToVillage, rollVillageEvent, crowVillageEntry,
+  validateVillageCalendar, validateVillageEntry } from "../village.mjs";
 import { claimBoon } from "../boons.mjs";
 import { CrowsLoot } from "../loot.mjs";
 
@@ -48,7 +49,7 @@ export class CrowsVillageSheet extends ActorSheet {
     for (const quest of quests) quest.issuerName = personNames.get(quest.system.npcId)
       ?? (quest.system.npcId ? "Linked NPC unavailable" : "");
     return { ...context, actor: this.actor, system, editable: this.isEditable, institutions, crows, people, quests, graves, inventory,
-      salePercent: salePercentage(system.prosperity), prosperityLabel: system.prosperity > 0 ? `+${system.prosperity}` : String(system.prosperity),
+      cycleDays: VILLAGE_CYCLE_DAYS, salePercent: salePercentage(system.prosperity), prosperityLabel: system.prosperity > 0 ? `+${system.prosperity}` : String(system.prosperity),
       activeQuests: quests.filter(q => ["open", "active"].includes(q.system.status)).length,
       descriptionHTML: await enrich(system.description), notesHTML: await enrich(system.notes), eventNotesHTML: await enrich(system.eventNotes),
       hasStarterInstitutions: startingInstitutions(this.actor.items).length > 0 };
@@ -56,6 +57,13 @@ export class CrowsVillageSheet extends ActorSheet {
 
   _canDragDrop() { return this.isEditable; }
   _canDragStart() { return this.isEditable && this.actor.isOwner; }
+
+  async _updateObject(event, formData) {
+    if (!this.isEditable || !this.actor.isOwner) throw new Error("You do not have permission to edit this village.");
+    const changes = foundry.utils.expandObject(formData);
+    validateVillageCalendar({ ...this.actor.toObject(false).system, ...changes.system });
+    return super._updateObject(event, formData);
+  }
 
   _onDragStart(event) {
     if (!this._canDragStart()) return;
@@ -140,6 +148,7 @@ export class CrowsVillageSheet extends ActorSheet {
       } else if (action === "apply-level" && item?.system.kind === "institution") {
         const s = item.system;
         if (!s.pendingLevel || !s.readyCycle || s.readyCycle > this.actor.system.cycle) throw new Error("This level change is not due yet.");
+        validateVillageEntry(s);
         await item.update({ "system.level": s.pendingLevel, "system.pendingLevel": 0, "system.readyCycle": 0,
           ...(s.status === "planned" ? { "system.status": "active" } : {}) });
       } else if (action === "event") await rollVillageEvent(this.actor);

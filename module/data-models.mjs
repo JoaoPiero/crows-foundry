@@ -1,9 +1,29 @@
 import { EXPERTISES_CONFIG } from "./expertises.mjs";
+import { migrateExpertiseTraining } from "./effort.mjs";
 const { ArrayField, BooleanField, HTMLField, NumberField, SchemaField, StringField } = foundry.data.fields;
 
+function effortField(initial) {
+  return new SchemaField({
+    value: new NumberField({ required: true, integer: true, min: 0, initial }),
+    max: new NumberField({ required: true, integer: true, min: 0, initial }),
+    epoch: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
+    revision: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
+    bonuses: new ArrayField(new SchemaField({
+      id: new StringField({ required: true, blank: false }),
+      label: new StringField({ required: true, blank: false }),
+      value: new NumberField({ required: true, integer: true, min: 0, initial: 1 }),
+      expertise: new StringField({ required: true, blank: true, initial: "" })
+    }), { initial: [] })
+  });
+}
+
 export class CrowDataModel extends foundry.abstract.TypeDataModel {
+  static migrateData(source, options) { return super.migrateData(migrateExpertiseTraining(source, options), options); }
+
   static defineSchema() {
     return {
+      effort: effortField(2),
+      magicItemLimit: new NumberField({ required: true, integer: true, min: 0, initial: 3 }),
       characteristics: new SchemaField({
         agility: new NumberField({ required: true, integer: true, initial: 0 }),
         mind: new NumberField({ required: true, integer: true, initial: 0 }),
@@ -41,7 +61,9 @@ export class CrowDataModel extends foundry.abstract.TypeDataModel {
         rollTotal: new NumberField({ required: true, integer: true, initial: 1 })
       }), { initial: [] }),
       expertises: new SchemaField(Object.fromEntries(Object.values(EXPERTISES_CONFIG).flat().map(({ key }) => [key,
-        new SchemaField({ value: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
+        new SchemaField({ trained: new BooleanField({ initial: false }),
+          // Retained for legacy imports; v3 never spends or recovers these counters.
+          value: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
           max: new NumberField({ required: true, integer: true, min: 0, initial: 0 }) })
       ]))),
       biography: new HTMLField({ required: true, blank: true })
@@ -75,7 +97,9 @@ export class EquipmentDataModel extends foundry.abstract.TypeDataModel {
       
       // Weapon details
       isShield: new BooleanField({ initial: false }),
+      isWearable: new BooleanField({ nullable: true, initial: null }),
       isSpellbook: new BooleanField({ initial: false }),
+      spellRank: new NumberField({ integer: true, min: 0, max: 5, nullable: true, initial: null }),
       isWeapon: new BooleanField({ required: true, initial: false }),
       weapon: new SchemaField({
         range: new StringField({ required: true, blank: true, initial: "Melee 1" }),
@@ -125,6 +149,8 @@ export class EquipmentDataModel extends foundry.abstract.TypeDataModel {
 export class MonsterDataModel extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     return {
+      effort: effortField(0),
+      magicItemLimit: new NumberField({ required: true, integer: true, min: 0, initial: 3 }),
       customExpertises: new ArrayField(new SchemaField({
         id: new StringField({ required: true, blank: false }),
         name: new StringField({ required: true, initial: "New Expertise" }),

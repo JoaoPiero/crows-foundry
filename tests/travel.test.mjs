@@ -134,15 +134,31 @@ test("losing a guide race preserves the previous role; releasing the slot allows
   assert.deepEqual(state.roles, { b: "guide" });
 });
 
-test("role limits constrain players but Ref overrides only warn and never block progress", () => {
-  let state = roles();
-  for (const actorId of ["a", "c", "d"]) state = apply(state, { action: "role", actorId, role: "tracker" }, alice);
-  assert.throws(() => apply(state, { action: "role", actorId: "e", role: "tracker" }, alice), /three travelers/);
-  state = apply(state, { action: "role", actorId: "e", role: "tracker" });
+test("supporters and trackers have no three-traveler cap", () => {
+  for (const role of ["supporter", "tracker"]) {
+    let state = roles();
+    for (const actorId of ["a", "c", "d", "e"]) state = apply(state, { action: "role", actorId, role }, alice);
+    state = apply(state, { action: "role", actorId: "b", role }, bob);
+    assert.equal(Object.values(state.roles).filter(value => value === role).length, 5);
+    assert.deepEqual(roleWarnings(state), []);
+  }
+});
+
+test("players use one scout; Ref can assign the task exception without rewriting existing outcomes", () => {
+  let state = apply(roles(), { action: "role", actorId: "a", role: "scout" }, alice);
+  state = apply(state, { action: "record", actorId: "a", field: "result", value: "Safe: Scout for Places" }, alice);
+  state = apply(state, { action: "role", actorId: "b", role: "tracker" }, bob);
+  const before = structuredClone(state);
+  assert.throws(() => apply(state, { action: "role", actorId: "b", role: "scout" }, bob), /second scout.*different task/);
+  assert.deepEqual(state, before);
+  state = apply(state, { action: "role", actorId: "b", role: "scout" });
   assert.equal(roleWarnings(state).length, 1);
+  assert.match(roleWarnings(state)[0], /Scout for Places.*different task/);
+  state = apply(state, { action: "role", actorId: "b", role: "scout" }, bob); // A repeated selection preserves the Ref's assignment.
+  assert.equal(state.records.a.result, "Safe: Scout for Places");
   state = apply(state, { action: "step", step: "rest" });
   assert.equal(state.step, "rest");
-  state = apply(state, { action: "role", actorId: "e", role: "guide" });
+  state = apply(state, { action: "role", actorId: "b", role: "guide" });
   assert.deepEqual(roleWarnings(state), []);
 });
 
@@ -253,7 +269,7 @@ test("Ref sets travel EN explicitly; it survives pace edits and resets for a new
   let state = roles();
   assert.equal(state.travelEN, null);
   assert.throws(() => apply(state, { action: "en", en: 8 }, alice), /Only the Ref/);
-  for (const en of [null, "8", 0, 11, 7.5, NaN]) assert.throws(() => apply(state, { action: "en", en }), /whole number/);
+  for (const en of [null, "8", 0, 7.5, NaN]) assert.throws(() => apply(state, { action: "en", en }), /whole number/);
   state = apply(state, { action: "en", en: 10 });
   state = apply(state, { action: "pace", pace: "fast" });
   assert.equal(state.travelEN, 10);
@@ -286,9 +302,37 @@ test("freeform role records never apply outcomes and respect ownership", () => {
   assert.equal(state.records.a, undefined);
 });
 
+test("safe and risky task notes survive reload, pace changes, and early arrival without applying consequences", () => {
+  let state = apply(start(), { action: "pace", pace: "normal" });
+  state = apply(state, { action: "step", step: "roles" });
+  state = apply(state, { action: "record", actorId: "a", field: "result", value: "Safe: Forage — no roll" }, alice);
+  state = apply(state, { action: "record", actorId: "b", field: "result", value: "Risky: Hunt — tier 2" }, bob);
+  state = apply(state, { action: "record", actorId: "b", field: "notes", value: "Ref recorded 4 rations; +1 travel EN still to apply" }, bob);
+  assert.deepEqual([state.hexes, state.travelEN, state.restEN], [2, 4, 4]);
+  assert.deepEqual(state.encounters, []);
+  const records = structuredClone(state.records);
+  state = apply(JSON.parse(JSON.stringify(state)), { action: "pace", pace: "slow" });
+  assert.deepEqual(state.records, records);
+  assert.deepEqual([state.hexes, state.travelEN, state.restEN], [1, 2, 2]);
+  state = apply(state, { action: "step", step: "explore" });
+  state = apply(state, { action: "step", step: "complete" });
+  const finished = apply(state, { action: "finish" });
+  assert.deepEqual(finished.records, records);
+  assert.deepEqual(finished.encounters, []);
+});
+
+test("resuming older assignments preserves extra scouts and manual notes for Ref review", () => {
+  const state = { ...roles(), roles: { a: "scout", b: "scout", c: "scout" },
+    records: { b: { result: "Old task result", notes: "Keep the Ref's ruling" } } };
+  const next = apply(JSON.parse(JSON.stringify(state)), { action: "step", step: "travel" });
+  assert.deepEqual(next.roles, state.roles);
+  assert.deepEqual(next.records, state.records);
+  assert.equal(roleWarnings(next).length, 1);
+});
+
 test("pace updates only untouched totals; old manually set EN survives migration", () => {
   let state = apply(start(), {action:"pace", pace:"normal"});
-  assert.deepEqual([state.hexes,state.travelEN,state.restEN], [2,7,7]);
+  assert.deepEqual([state.hexes,state.travelEN,state.restEN], [2,4,4]);
   state = apply(state, {action:"overview", field:"travelEN", value:10});
   state = apply(state, {action:"overview", field:"hexes", delta:2});
   state = apply(state, {action:"pace", pace:"fast"});
@@ -298,23 +342,25 @@ test("pace updates only untouched totals; old manually set EN survives migration
   assert.throws(() => apply(state,{action:"overview",field:"hexes",value:5},alice), /Only the Ref/);
 });
 
-test("all EN edits enforce the ceiling without capping hexes or recording rejected adjustments", () => {
+test("EN edits enforce minimum 1 without losing rejected role adjustments; hexes may be zero", () => {
   for (const field of ["travelEN", "restEN"]) {
-    const state = apply(roles(), { action: "overview", field, value: 10 });
+    const state = apply(roles(), { action: "overview", field, value: 1 });
     const before = structuredClone(state);
     for (const request of [
-      { action: "overview", field, value: 11 },
-      { action: "overview", field, delta: 1 },
-      { action: "role-adjust", actorId: "a", field, delta: 1 }
-    ]) assert.throws(() => apply(state, request), /EN cannot exceed 10/);
+      { action: "overview", field, value: 0 },
+      { action: "overview", field, delta: -1 },
+      { action: "role-adjust", actorId: "a", field, delta: -1 }
+    ]) assert.throws(() => apply(state, request), /1 or more/);
     assert.deepEqual(state, before);
-    const lowered = apply(state, { action: "role-adjust", actorId: "a", field, delta: -1 });
-    assert.equal(lowered[field], 9);
-    assert.equal(lowered.records.a[field], -1);
-    assert.equal(apply(lowered, { action: "role-adjust", actorId: "a", field, delta: 1 })[field], 10);
+    const raised = apply(state, { action: "role-adjust", actorId: "a", field, delta: 1 });
+    assert.equal(raised[field], 2);
+    assert.equal(raised.records.a[field], 1);
+    assert.equal(apply(raised, { action: "role-adjust", actorId: "a", field, delta: -1 })[field], 1);
+    assert.equal(apply(state, { action: "overview", field, value: 11 })[field], 11);
   }
-  const state = apply(roles(), { action: "overview", field: "hexes", value: 11 });
-  assert.equal(apply(state, { action: "role-adjust", actorId: "a", field: "hexes", delta: 1 }).hexes, 12);
+  const state = apply(roles(), { action: "overview", field: "hexes", value: 0 });
+  assert.equal(state.hexes, 0);
+  assert.throws(() => apply(state, { action: "role-adjust", actorId: "a", field: "hexes", delta: -1 }), /negative/);
 });
 
 test("next day keeps party and lost status but clears daily records", () => {
@@ -342,14 +388,14 @@ test("participant adjustments update totals once, preserve notes, and allow reve
   assert.equal(state.records.a.hexes,1);
   assert.equal(state.records.a.notes,"Shortcut");
   state = apply(state,{action:"role-adjust",actorId:"b",field:"travelEN",delta:-1});
-  assert.equal(state.travelEN,6);
-  assert.equal(state.restEN,7);
+  assert.equal(state.travelEN,3);
+  assert.equal(state.restEN,4);
   state = apply(state,{action:"role-adjust",actorId:"a",field:"restEN",delta:1});
-  assert.equal(state.restEN,8);
+  assert.equal(state.restEN,5);
   assert.equal(state.records.a.restEN,1);
-  assert.equal(state.travelEN,6);
+  assert.equal(state.travelEN,3);
   state = apply(state,{action:"role-adjust",actorId:"a",field:"restEN",delta:-1});
-  assert.equal(state.restEN,7);
+  assert.equal(state.restEN,4);
   assert.equal(state.records.a.restEN,0);
   state = apply(state,{action:"role-adjust",actorId:"a",field:"hexes",delta:-1});
   assert.equal(state.hexes,2);

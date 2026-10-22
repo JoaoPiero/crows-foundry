@@ -1,4 +1,5 @@
 import { beltCapacity } from "../inventory.mjs";
+import { isWearable, isMagicLocation, isLegacyMagicLocation } from "../wearables.mjs";
 import { showSpellcastDialog } from "../spellcasting.mjs";
 import { withPersistentScroll } from "./persistent-scroll.mjs";
 
@@ -27,6 +28,8 @@ export class CrowsItemSheet extends withPersistentScroll(ItemSheet) {
     context.locationReport = this._locationReport();
     context.editable = this.isEditable;
     context.isGM = game.user.isGM;
+    context.wearableMode = typeof this.item.system.isWearable === "boolean" ? String(this.item.system.isWearable) : "";
+    context.isWearable = isWearable(this.item);
     if (this.item.type === 'attack') {
       context.enrichedNotes = await TextEditor.enrichHTML(this.item.system.notes || "", {async: true});
     } else {
@@ -51,6 +54,8 @@ export class CrowsItemSheet extends withPersistentScroll(ItemSheet) {
     let label = "";
     if (location === "hand1") label = size >= 2 ? "Both hands" : "Hand 1";
     else if (location === "hand2") label = "Hand 2";
+    else if (isMagicLocation(location)) label = `Magic slot ${location.slice(5)}`;
+    else if (isLegacyMagicLocation(location)) label = "Legacy worn item (review magic slots)";
     else {
       const match = /^(belt|backpack|slot)([1-9]\d*)$/.exec(location ?? "");
       if (match) {
@@ -62,12 +67,18 @@ export class CrowsItemSheet extends withPersistentScroll(ItemSheet) {
         const end = Math.min(limit, start + size - 1);
         const prefix = actor.type === "monster" ? "Inventory" : area === "belt" ? "Belt" : "Backpack";
         label = start === end ? `${prefix} slot ${start}` : `${prefix} slots ${start}–${end}`;
-      } else if (actor.type === "crow") {
-        label = { head: "Head", neck: "Neck", waist: "Waist", gloves: "Arms / Hands",
-          ring: "Finger / Ring", boots: "Feet / Boots" }[location] ?? "";
       }
     }
     return label ? `${actor.name}: ${label}` : "";
+  }
+
+  async _updateObject(event, formData) {
+    if ("system.isWearable" in formData) {
+      const value = formData["system.isWearable"];
+      formData["system.isWearable"] = value === "" ? null : value === true || value === "true";
+    }
+    if (formData["system.spellRank"] === "") formData["system.spellRank"] = null;
+    return super._updateObject(event, formData);
   }
 
   activateListeners(html) {

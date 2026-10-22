@@ -1,0 +1,31 @@
+<form class="crows-guide crows-before-play" autocomplete="off">
+  <header>
+    <p class="guide-eyebrow">{{subtitle}}</p>
+    <h1>{{title}}</h1>
+    <p>{{introduction}}</p>
+  </header>
+  <section class="before-play-content" aria-label="Checks before play">
+  <h2>Players and Refs</h2>
+  <ul class="before-play-list">
+    {{#each common}}
+    <li><strong>{{title}}</strong><p>{{text}}</p></li>
+    {{/each}}
+  </ul>
+  {{#if ref.length}}
+  <h2>Refs also check</h2>
+  <ul class="before-play-list">
+    {{#each ref}}
+    <li><strong>{{title}}</strong><p>{{text}}</p></li>
+    {{/each}}
+  </ul>
+  {{/if}}
+  </section>
+  <footer>
+    <p>Reopen: <strong>Settings → Configure Settings → Crows → Before Play: Existing Worlds</strong>.</p>
+    <p>Got it: dismiss until your checklist changes. Later: remind me next load.</p>
+    <div class="before-play-buttons">
+      <button type="button" data-checklist-action="later">Later</button>
+      <button type="button" data-checklist-action="dismiss">Got it</button>
+    </div>
+  </footer>
+</form>

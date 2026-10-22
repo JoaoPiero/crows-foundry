@@ -13,8 +13,10 @@ export function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
   if (!value || typeof value !== "object") return value;
   return Object.fromEntries(Object.keys(value).sort().filter(key => !["_id", "_stats", "folder", "ownership", "sort"].includes(key)
-    // Adding the default gold field to older equipment is not a local content edit.
+    // Schema defaults added to older content are not local edits; explicit overrides still are.
     && !(["isGold", "isShield", "isSpellbook", "useQtyPlusMinus", "use_qty_plus_minus"].includes(key) && value[key] === false)
+    && !(["isWearable", "spellRank"].includes(key) && value[key] === null)
+    && !(key === "magicItemLimit" && value[key] === 3)
     && !(key === "woundSlots" && Array.isArray(value[key]) && !value[key].length))
     .map(key => [key, key === "flags" ? canonical(Object.fromEntries(Object.entries(value.flags ?? {})
       .map(([scope, flags]) => [scope, scope === SCOPE

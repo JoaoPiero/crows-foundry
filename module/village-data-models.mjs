@@ -1,4 +1,4 @@
-import { VILLAGE_KINDS, VILLAGE_STATUSES } from "./village.mjs";
+import { VILLAGE_CYCLE_DAYS, VILLAGE_KINDS, VILLAGE_STATUSES } from "./village.mjs";
 const { NumberField, StringField } = foundry.data.fields;
 const text = () => new StringField({ required: true, blank: true, initial: "" });
 const number = (initial, min, max) => new NumberField({ required: true, integer: true, initial, min, ...(max === undefined ? {} : { max }) });
@@ -7,7 +7,7 @@ export class VillageDataModel extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     // Keep the legacy treasury key for saved-world compatibility; the sheet uses it for Prosperity progress.
     return { location: text(), description: text(), notes: text(), eventNotes: text(),
-      prosperity: number(0, -10, 10), cycle: number(1, 1), day: number(1, 1, 10), treasury: number(0, 0) };
+      prosperity: number(0, -10, 10), cycle: number(1, 1), day: number(1, 1, VILLAGE_CYCLE_DAYS), treasury: number(0, 0) };
   }
 }
 

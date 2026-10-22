@@ -6,6 +6,7 @@
     <label class="village-field">Institution type<input name="system.category" value="{{system.category}}"></label>
     <div class="village-grid"><label>Level<input type="number" name="system.level" value="{{system.level}}" min="1" max="6" data-dtype="Number"></label><label>Maximum level<input type="number" name="system.maxLevel" value="{{system.maxLevel}}" min="1" max="6" data-dtype="Number"></label></div>
     <div class="village-grid"><label>Pending level (0 = none)<input type="number" name="system.pendingLevel" value="{{system.pendingLevel}}" min="0" max="6" data-dtype="Number"></label><label>Available in cycle<input type="number" name="system.readyCycle" value="{{system.readyCycle}}" min="0" data-dtype="Number"></label></div>
+    <p class="village-muted">Use the institution's advancement table for its maximum level. Paid founding and upgrades take effect at the start of the next 20-day cycle. For a new institution, use Planned and pending level 1. Record costs and service exceptions below; applying a due level does not make a payment.</p>
     <label class="village-field">Steward (village NPC)<select name="system.npcId"><option value="">None / use name below</option>{{#each npcOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
     <label class="village-field">Steward name<input name="system.steward" value="{{system.steward}}"></label>
     <label class="village-field">Services<textarea name="system.services" rows="5">{{system.services}}</textarea></label>
@@ -26,8 +27,8 @@
     <label class="village-field">Due<input name="system.due" value="{{system.due}}" placeholder="Cycle, day, or condition"></label>
     {{/if}}
     {{#if grave}}
-    <p class="village-muted">See the Character Book, page 51. Enter your own boon and tracking notes below.</p>
-    <label class="village-field">Boon<input name="system.cryptBoon" value="{{system.cryptBoon}}" placeholder="Your boon name"></label>
+    <p class="village-muted">See the Playtest 3 Character booklet, PDF pages 57–58. Record boon details and tracking notes below.</p>
+    <label class="village-field">Boon<input name="system.cryptBoon" value="{{system.cryptBoon}}" placeholder="Boon name"></label>
     <label class="village-field">Holder<input name="system.boonHolderName" value="{{system.boonHolderName}}" placeholder="Crow's name"></label>
     <div class="village-grid"><label>Last granted cycle (0 = unrecorded)<input type="number" name="system.boonCycle" value="{{system.boonCycle}}" min="0" data-dtype="Number"></label><label>Uses remaining<input type="number" name="system.boonUses" value="{{system.boonUses}}" min="0" data-dtype="Number"></label></div>
     {{/if}}

@@ -46,7 +46,7 @@
       <p class="creator-hint">{{background.trait.tree}}</p>
       <div class="creator-trait-text">{{{traitHTML}}}</div>
       <h3>Your expertises</h3>
-      <div class="creator-chips">{{#each background.expertises}}<div>{{name}} - Uses: <b>{{uses}}</b></div>{{/each}}
+      <div class="creator-chips">{{#each background.expertises}}<div>{{name}}</div>{{/each}}
       </div>
       <h3>Starting equipment</h3>
       <p class="creator-hint">Full starting kit, including the equipment every crow receives.</p>
@@ -140,8 +140,9 @@
         <p>{{draft.connection}}</p>
       </section>
     </div>
-    <h3>Expertise uses</h3>
-    <div class="creator-chips">{{#each background.expertises}}<span>{{name}} <b>{{uses}}</b></span>{{/each}}</div>
+    <h3>Expertises &amp; Effort</h3>
+    <p>2 shared Effort. Spend 1 with an applicable expertise after a non-doom test for +1 tier (maximum 3).</p>
+    <div class="creator-chips">{{#each background.expertises}}<span>{{name}}</span>{{/each}}</div>
     <h3>Starting equipment</h3>
     <table class="creator-gear">
       <thead>

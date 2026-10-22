@@ -1,9 +1,9 @@
 /** Shared equipment and wound rules used by sheets and damage application. */
 export function requiresHand(item) {
-  return !!(item.system?.isShield || (item.system?.isArmor && /\bshield\b/i.test(item.name)));
+  return !!(item.system?.isShield || (item.system?.isArmor && (item.system.isWeapon || /\bshield\b/i.test(item.name))));
 }
 
-/** A suit of armor is worn from backpack slots; shields are wielded instead. */
+/** Has AD also covers weapons and shields, which are wielded rather than worn as suits. */
 export function isSuit(item) {
   return !!item.system?.isArmor && !requiresHand(item);
 }

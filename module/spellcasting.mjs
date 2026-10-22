@@ -1,12 +1,14 @@
 import { renderCircumstanceSelector } from "./roll-dialog.mjs";
 import { rollPowerRoll } from "./power-roll.mjs";
 import { createRollState, rollFlags, renderRollState } from "./chat-state.mjs";
+import { spellRankFor, validateSpellRank } from "./magic-rules.mjs";
 
-export async function castSpell(actor, item, { circumstance = "standard", modifier = 0 } = {}) {
+export async function castSpell(actor, item, { circumstance = "standard", modifier = 0, spellRank } = {}) {
   if (!actor?.isOwner) throw new Error("You must own the caster.");
   if (!item?.system.isSpellbook || item.parent?.uuid !== actor.uuid) throw new Error("Choose this caster's spellbook.");
   if (Number(item.system.consumable?.maxUD) > 0 && Number(item.system.consumable.currentUD) <= 0)
     throw new Error("This spellbook is depleted. Restore its usage dice after resting, or resolve a trait exception manually.");
+  const rank = spellRank === undefined || spellRank === null || spellRank === "" ? spellRankFor(item) : validateSpellRank(spellRank);
   const { roll, tier, isCrit, isDoom } = await rollPowerRoll({
     modifier: Number(actor.system.characteristics?.mind ?? 0) + Number(modifier), circumstance
   });
@@ -15,7 +17,7 @@ export async function castSpell(actor, item, { circumstance = "standard", modifi
     tierTitle: `Tier ${t}`, tierClass: t === 1 ? "failure" : t === 2 ? "success" : "crit",
     damageDesc: effects[`tier${t}Effect`] || "Consult the spellbook for this tier's effect.", numericDamage: 0
   }]));
-  const state = createRollState(actor, { kind: "spell", itemUuid: item.uuid, charKey: "mind", tier, isCrit, isDoom,
+  const state = createRollState(actor, { kind: "spell", itemUuid: item.uuid, spellRank: rank, charKey: "mind", tier, isCrit, isDoom,
     title: `${actor.name}: Cast ${item.name}`, total: roll.total, formula: roll.result,
     meta: item.system.traits, outcomes,
     special: isDoom ? { tierTitle: "DOOM! Magical backlash", tierClass: "doom",
@@ -29,17 +31,19 @@ export async function castSpell(actor, item, { circumstance = "standard", modifi
 export function showSpellcastDialog(actor, item, { validate = () => true } = {}) {
   if (!actor?.isOwner || !item?.system.isSpellbook) return;
   let busy = false;
+  const rank = spellRankFor(item);
   return new Dialog({ title: `Cast: ${item.name}`,
     content: `<form class="crows-dialog-form"><p>Mind test. Have the spellbook in hand, or use an applicable trait.</p>
       ${renderCircumstanceSelector()}
       <div class="form-group"><label>Situational modifier</label><input name="modifier" type="number" value="0" /></div>
-      <p>Apply expertise before resolving effects and any chaos/backlash. When a book usage check is due, click its separate UD button to roll and update the pool.</p></form>`,
+      <div class="form-group"><label>Spell rank (this casting)</label><input name="spellRank" type="number" min="0" max="5" step="1" value="${rank ?? ""}" placeholder="Unknown" /></div>
+      <p>${rank === null ? "Rank is unknown or conflicting. Confirm it from the spellbook; leaving this blank does not assume rank 0. " : ""}Settle Effort and any choice of a lower result before resolving Chaos and spell effects. A final non-doom tier 1 result needs 1d10 + spell rank for Chaos; 8+ causes backlash. When a book usage check is due, click its separate UD button. Duration dice are separate.</p></form>`,
     buttons: { cast: { label: "Cast", callback: async html => {
       if (busy) return;
       if (!validate()) return;
       busy = true;
       try { await castSpell(actor, item, { circumstance: html.find('input[name="circumstance"]:checked').val() || "standard",
-        modifier: Number(html.find('[name="modifier"]').val()) || 0 }); }
+        modifier: Number(html.find('[name="modifier"]').val()) || 0, spellRank: html.find('[name="spellRank"]').val() }); }
       catch (error) { ui.notifications.warn(error.message); }
     } }, cancel: { label: "Cancel" } }, default: "cast"
   }, { classes: ["crows", "dialog", "crows-dialog"] }).render(true);

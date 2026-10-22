@@ -1,5 +1,6 @@
 /** Village records are embedded Items, so editing one record cannot replace another. */
 export const VILLAGE_ENTRY_TYPE = "villageEntry";
+export const VILLAGE_CYCLE_DAYS = 20;
 export const VILLAGE_KINDS = ["institution", "npc", "quest", "crow", "grave"];
 export const VILLAGE_STATUSES = {
   institution: { active: "Active", planned: "Planned", damaged: "Damaged", closed: "Closed" },
@@ -21,6 +22,14 @@ export function salePercentage(prosperity) {
   if (prosperity <= 5) return 55;
   if (prosperity <= 9) return 60;
   return 70;
+}
+
+/** Validate counters without converting the village's fictional calendar. */
+export function validateVillageCalendar({ cycle, day }) {
+  if (!Number.isInteger(Number(cycle)) || Number(cycle) < 1) throw new Error("Village cycle must be a positive integer.");
+  if (!Number.isInteger(Number(day)) || Number(day) < 1 || Number(day) > VILLAGE_CYCLE_DAYS) {
+    throw new Error(`Village day must be an integer from 1 to ${VILLAGE_CYCLE_DAYS}.`);
+  }
 }
 
 export function newVillageEntry(kind, name) {
@@ -92,5 +101,5 @@ export async function rollVillageEvent(village) {
   salePercentage(prosperity); // Validate before rolling.
   const roll = await new Roll(`1d10 ${prosperity < 0 ? "-" : "+"} ${Math.abs(prosperity)}`).evaluate();
   return roll.toMessage({ speaker: { alias: village.name },
-    flavor: `Village Event — ${escapeVillageText(village.name)} — Cycle ${village.system.cycle}, Prosperity ${prosperity}. Resolve using the Village Event table.` });
+    flavor: `Village Event — ${escapeVillageText(village.name)} — Cycle ${village.system.cycle}, Prosperity ${prosperity}. At cycle end, resolve this event for the next cycle using the Village Event table (Playtest 3 Character booklet, PDF pages 51–53). Events involving PCs occur when they next visit the village.` });
 }

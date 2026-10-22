@@ -226,6 +226,33 @@ test("belt capacity defaults and occupied extent support safe shrinking", async 
   ]), 6);
 });
 
+test("magic placement swaps rings, accepts overflow and rejects ordinary gear without changing it", async () => {
+  const a = actor("magic-placement");
+  const rings = Array.from({ length: 4 }, (_, n) => item(a, { name: `Ring ${n}`, type: "equipment",
+    system: { isWearable: true, slots: 1, location: n < 3 ? `magic${n + 1}` : "backpack1" } }));
+  await CrowsLoot.placeItem(a, rings[3], "magic4");
+  assert.equal(rings[3].system.location, "magic4");
+  await CrowsLoot.placeItem(a, rings[0], "magic2");
+  assert.equal(rings[0].system.location, "magic2");
+  assert.equal(rings[1].system.location, "magic1");
+  const ordinary = item(a, { name: "Rope", type: "equipment", system: { slots: 1, location: "backpack2" } });
+  assert.equal(await CrowsLoot.placeItem(a, ordinary, "magic5"), null);
+  assert.equal(ordinary.system.location, "backpack2");
+});
+
+test("transferring legacy custom wearables preserves classification after the old location changes", async () => {
+  const source = actor("legacy-wearable-source"), target = actor("legacy-wearable-target");
+  const ring = item(source, { name: "My custom ring", type: "equipment", system: { slots: 1, location: "ring", description: "Kept local" } });
+  const moved = await CrowsLoot._doTransfer({ itemUuid: ring.uuid, targetUuid: target.uuid, location: "magic4" }, "gm");
+  assert.equal(moved.system.isWearable, true);
+  assert.equal(moved.system.location, "magic4");
+  assert.equal(moved.system.description, "Kept local");
+  assert.equal(source.items.length, 0);
+  const rope = item(source, { name: "Rope", type: "equipment", system: { slots: 1, location: "backpack1" } });
+  assert.equal(await CrowsLoot._doTransfer({ itemUuid: rope.uuid, targetUuid: target.uuid, location: "magic5" }, "gm"), null);
+  assert.equal(source.items.length, 1);
+});
+
 
 test("trait updates and deletion protect occupied and subsequent belt grants", async () => {
   globalThis.Actor = class {};

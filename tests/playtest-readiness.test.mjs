@@ -82,6 +82,13 @@ test("spending XP preserves total earned XP and flags overspending", () => {
 test("new default fields do not make imported items look locally edited", () => {
   const item = { name: "Book", type: "equipment", system: { slots: 1 } };
   assert.equal(fingerprint(item), fingerprint({ ...item, system: { ...item.system, isShield: false, isSpellbook: false } }));
+  assert.equal(fingerprint(item), fingerprint({ ...item, system: { ...item.system, isWearable: null, spellRank: null } }));
+  for (const override of [{ isWearable: false }, { isWearable: true }, { spellRank: 0 }, { spellRank: 5 }]) {
+    assert.notEqual(fingerprint(item), fingerprint({ ...item, system: { ...item.system, ...override } }));
+  }
+  const npc = { name: "Keeper", type: "monster", system: {}, items: [item] };
+  assert.equal(fingerprint(npc), fingerprint({ ...npc, system: { magicItemLimit: 3 } }));
+  assert.notEqual(fingerprint(npc), fingerprint({ ...npc, system: { magicItemLimit: 4 } }));
 });
 
 test("casting rolls Mind, updates reminders after expertise, and leaves usage dice manual", async () => {
@@ -98,10 +105,12 @@ test("casting rolls Mind, updates reminders after expertise, and leaves usage di
   const result = await castSpell(a, book, { modifier: 1 });
   assert.equal(formula, "2d10 + 3");
   assert.match(result.content, /Sparks/);
-  assert.match(result.content, /1d6 for chaos/);
+  assert.match(result.content, /1d10 \+ spell rank for Chaos/);
+  assert.match(result.content, /8 or higher/);
   const state = result.flags[CHAT_SCOPE].rollState;
   state.tier = 2; state.expertise = { label: "Arcana" };
-  assert.doesNotMatch(renderRollState(state), /1d6 for chaos/);
+  assert.match(renderRollState(state), /No Chaos is needed for the displayed tier 2/);
+  assert.doesNotMatch(renderRollState(state), /final result is still tier 1/);
   natural = 19;
   assert.match((await castSpell(a, book)).content, /Do not roll spellbook usage dice/);
   natural = 2;

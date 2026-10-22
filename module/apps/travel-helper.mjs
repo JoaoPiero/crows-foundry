@@ -1,21 +1,16 @@
+import { TRAVEL_PACE_META as PACE_META, encounterProgress } from "../encounter-rules.mjs";
 import { travelJournalHTML } from "../travel-journal.mjs";
 import { CrowsTravel } from "../travel.mjs";
-import { TRAVEL_PACES, TRAVEL_ROLES, TRAVEL_STEPS, roleWarnings, initialTravelState } from "../travel-state.mjs";
+import { TRAVEL_PACES, TRAVEL_ROLES, TRAVEL_ROLE_LIMITS, TRAVEL_STEPS, roleWarnings, initialTravelState } from "../travel-state.mjs";
 import { findTravelReferenceTable, readTravelCompendiumIndex, resolveTravelReference } from "../reference-tables.mjs";
 export { findTravelReferenceTable, readTravelCompendiumIndex, resolveTravelReference };
 
 const label = value => value.charAt(0).toUpperCase() + value.slice(1);
 
-const PACE_META = {
-  slow: { hexes: 1, en: 8, test: "Edge on role tests" },
-  normal: { hexes: 2, en: 7, test: "Unmodified role tests" },
-  fast: { hexes: 3, en: 6, test: "Bane on role tests" }
-};
-
 const STEP_COPY = {
   pace: { title: "How fast will you travel?", hint: "Players vote. The Ref chooses the party's pace." },
-  roles: { title: "Assign travel roles", hint: "Choose roles, then resolve tasks in order: supporters, guide, scouts, trackers." },
-  travel: { title: "Encounter check", hint: "The Ref rolls an encounter check during the travel day." },
+  roles: { title: "Assign travel roles", hint: "Choose a safe task (no test) or a risky task (test), then resolve supporters, guide, scouts, and trackers in that order." },
+  travel: { title: "Encounter checks", hint: "Make two encounter checks during the travel day. The Ref can make additional checks as needed." },
   explore: { title: "Explore a destination", hint: "Pause to explore a point of interest, or conclude travel when you reach your destination." },
   rest: { title: "Make camp", hint: "Check for a rest encounter. Resolve food, rest activities, and recovery on character sheets." },
   miasma: { title: "Resist the Miasma", hint: "After a rest in the Miasma, resolve each human's resistance and effects on their sheet." },
@@ -133,11 +128,12 @@ export class CrowsTravelHelper extends FormApplication {
       roleKey: state.roles[actor.id] || "",
       cruelty: Number(actor.system?.cruelty) || 0,
       roles: [{ id: "", label: "Unassigned", selected: !state.roles[actor.id] }, ...TRAVEL_ROLES.map(role => ({
-        id: role, label: `${label(role)} (${roster.filter(id => state.roles[id] === role).length}/${role === "guide" ? 1 : 3})`, selected: state.roles[actor.id] === role
+        id: role, label: `${label(role)} (${roster.filter(id => state.roles[id] === role).length}${TRAVEL_ROLE_LIMITS[role] === null ? " assigned" : role === "scout" ? "; usually 1" : `/${TRAVEL_ROLE_LIMITS[role]}`})`, selected: state.roles[actor.id] === role
       }))]
     }));
     const currentStepObj = TRAVEL_STEPS[stepIndex] || TRAVEL_STEPS[0];
     const pace = PACE_META[state.pace];
+    const checks = encounterProgress(state.encounters);
     const candidates = isGM ? game.actors.filter(actor => !actor.system?.isDead).map(actor => ({
       id: actor.id, name: actor.name, type: actor.type, selected: roster.includes(actor.id)
     })) : [];
@@ -149,7 +145,10 @@ export class CrowsTravelHelper extends FormApplication {
       journalTitle: state.journey.title || "Travel Journal",
       journalNotes: this.drafts.get("journalNotes") ?? state.notes,
       journalAudience: game.settings.get("fvtt-crows-system", "travelJournalAudience") === "trusted" ? "Trusted Players and above" : "all players",
-      encounterRecords: state.encounters.map(record => ({...record, expected: JSON.stringify(record)})),
+      checks,
+      travelCheckLabel: checks.travel < 2 ? `Roll travel check ${checks.travel + 1} of 2` : "Roll additional travel check",
+      restCheckLabel: checks.rest < 1 ? "Roll rest encounter check" : "Roll additional rest check",
+      encounterRecords: state.encounters.map(record => ({...record, legacy: (record.encounterRules ?? state.encounterRules) < 3, expected: JSON.stringify(record)})),
       state, isGM, busy: this.busy, error: this.error, hasDay: Boolean(state.session),
       rosterOpen: Boolean(this.rosterOpen), nextDay: state.journeyId || state.session ? state.day + 1 : 1,
       showOtherTables: ["travel", "rest"].includes(state.step),
@@ -157,24 +156,24 @@ export class CrowsTravelHelper extends FormApplication {
       showDayRecord: Boolean(state.session && !["pace", "roles", "complete"].includes(state.step)),
       showEncounterRecords: Boolean(state.session && ["travel", "rest"].includes(state.step)),
       canEditChecks: isGM && ["travel", "rest"].includes(state.step),
+      rulesEdition: 3,
       rulesReference: state.session ? {
         pace: "Rules Book · p. 24 — pace, speed, roads & waterways",
-        roles: "Rules Book · pp. 25–26 — roles; p. 27 — getting back on track",
-        travel: "Rules Book · p. 29 — travel encounters",
-        explore: "Rules Book · p. 29 — points of interest; pp. 13–14 — dungeon turns",
-        rest: "Rules Book · pp. 14–15 — resting & rest activities",
+        roles: "Rules Book · pp. 24–26 — roles & tasks; p. 27 — getting back on track",
+        travel: "Rules Book · pp. 24, 29 — travel checks & encounters",
+        explore: "Rules Book · p. 29 — points of interest; pp. 14–15 — dungeon turns",
+        rest: "Rules Book · pp. 15–17 — resting, activities & exhaustion",
         miasma: "Rules Book · pp. 27–28 — Miasma resistance & effects"
       }[state.step] : null,
       referenceTables: (state.step === "roles" ? [
-        {name:"Minor Interesting Things", reference:"Ref Book · pp. 12–13"},
-        {name:"Major Interesting Things", reference:"Ref Book · p. 14"}
+        {name:"Minor Treasures", reference:"Ref Book · pp. 13–14"}
       ] : ["travel", "rest"].includes(state.step) ? [{name:"Travel Encounters",reference:"Ref Book · p. 1"}] : []).map(entry => {
         const world = isGM ? findTravelReferenceTable(game.tables.contents, entry.name) : null;
         const packed = isGM && !world ? findTravelReferenceTable(this.compendiumTables ?? [], entry.name) : null;
         return {...entry, available: Boolean(world || packed), source: world ? "World table" : packed ? "Ref Tables compendium" : null};
       }),
       referenceError: this.referenceError,
-      metrics: [{field:"hexes", label:"Hex allowance"}, {field:"travelEN", label:"Travel EN"}, {field:"restEN", label:"Rest EN"}].map(metric => ({...metric, value: state[metric.field]})),
+      metrics: [{field:"hexes", label:"Hex allowance"}, {field:"travelEN", label:"Travel EN"}, {field:"restEN", label:"Rest EN"}].map(metric => ({...metric, min: metric.field === "hexes" ? 0 : 1, value: state[metric.field]})),
       isTravelStep: state.step === "travel", isExploreStep: state.step === "explore",
       isRestStep: state.step === "rest", isMiasmaStep: state.step === "miasma",
       showSheets: state.step === "miasma",
@@ -337,7 +336,7 @@ export class CrowsTravelHelper extends FormApplication {
     this.element.find("fieldset").prop("disabled", true);
     try {
       const check = await game.crows.rollEncounterCheck(en, resting ? { rest: true } : { travel: true });
-      if (check) await CrowsTravel.request({ action: "encounter", session: state.session, result: String(check.result), en: check.en, ...(resting ? {kind:"Rest"} : {}) });
+      if (check) await CrowsTravel.request({ action: "encounter", session: state.session, result: String(check.result), en: check.en, kind: resting ? "Rest" : "Travel" });
     }
     catch (error) { this.error = error.message; }
     finally { this.busy = false; this.render(); }

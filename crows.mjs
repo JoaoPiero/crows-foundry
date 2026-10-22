@@ -1,3 +1,4 @@
+import { DUNGEON_EN, ENCOUNTER_RULES } from "./module/encounter-rules.mjs";
 import { rollEncounterCheck } from "./module/encounter-check.mjs";
 import { EXPERTISES_CONFIG } from "./module/expertises.mjs";
 import { rollMiasmaEffect } from "./module/miasma.mjs";
@@ -20,9 +21,11 @@ import { CrowsToken } from "./module/token.mjs";
 import { CrowsDungeonTimer } from "./module/apps/dungeon-timer.mjs";
 import { CrowsPDFImporter } from "./module/apps/pdf-importer.mjs";
 import { CrowsSetupGuide } from "./module/apps/setup-guide.mjs";
+import { CrowsWorldChecklist } from "./module/apps/world-checklist.mjs";
 import { CrowsTravel } from "./module/travel.mjs";
 import { CrowsTravelHelper, addTravelButton, addTravelToDocumentDirectory, refreshTravelButton } from "./module/apps/travel-helper.mjs";
 import { repairWorldIcons } from "./module/icon-repairs.mjs";
+import { migrateActorWearables, migrateWorldWearables } from "./module/wearable-migration.mjs";
 import { onHotbarDrop, useItemShortcut } from "./module/hotbar.mjs";
 import { CrowsCharacterCreator, addCharacterCreatorButton, addCharacterCreatorToDocumentDirectory,
   refreshCharacterCreatorButtons } from "./module/apps/character-creator.mjs";
@@ -36,10 +39,19 @@ for (const hook of ["createActor", "updateActor", "deleteActor", "updateUser", "
   Hooks.on(hook, () => CrowsTravelHelper.sync());
 }
 Hooks.on("hotbarDrop", onHotbarDrop);
+// Older actor exports and unlinked token copies can arrive after the startup scan.
+const convertWearables = actor => migrateActorWearables(actor).catch(error => {
+  console.error("Crows | Wearable conversion failed", actor?.uuid, error);
+  ui.notifications.warn("A wearable conversion could not finish. Items are retained; reload and review the actor with the Ref.");
+});
+Hooks.on("createActor", actor => { if (game.ready) return convertWearables(actor); });
+Hooks.on("createToken", token => { if (game.ready && !token.actorLink && token.actor) return convertWearables(token.actor); });
 Hooks.on("renderDocumentDirectory", addCharacterCreatorToDocumentDirectory);
 Hooks.on("renderSidebar", refreshCharacterCreatorButtons);
 Hooks.once("ready", refreshCharacterCreatorButtons);
-Hooks.once("ready", () => CrowsSetupGuide.showOnFirstVisit());
+Hooks.once("ready", () => CrowsWorldChecklist.onReady().catch(error => {
+  console.error("Crows | Could not open the before-play checklist", error);
+}));
 Hooks.on("updateUser", user => {
   if (user.id === game.user.id) refreshCharacterCreatorButtons();
 });
@@ -48,7 +60,7 @@ Hooks.on("updateSetting", setting => {
 });
 
 Hooks.once("init", async () => {
-  console.log("Crows | Initializing MCDM Crows System (Playtest 2 & Physical Ground Loot)");
+  console.log("Crows | Initializing MCDM Crows System (Playtest 3 & Physical Ground Loot)");
 
   // Configure custom Document implementations
   CONFIG.Actor.documentClass = CrowsActor;
@@ -96,7 +108,8 @@ Hooks.once("init", async () => {
       durationMinutes: 30,
       remainingSeconds: 1800,
       isRunning: false,
-      en: 9,
+      en: DUNGEON_EN,
+      encounterRules: ENCOUNTER_RULES,
       lastTick: Date.now()
     },
     onChange: () => {
@@ -109,6 +122,7 @@ Hooks.once("init", async () => {
   // Ground loot chat settings
   CrowsLoot.registerSettings();
   CrowsTravel.register(() => CrowsTravelHelper.sync());
+  CrowsWorldChecklist.register();
   game.settings.registerMenu("fvtt-crows-system", "travelHelper", {
     name: "Travel Together", label: "Open Travel Helper",
     hint: "Coordinate the traveling party, pace votes, roles, and the daily procedure.",
@@ -137,13 +151,20 @@ Hooks.once("init", async () => {
     icon: "fas fa-feather", type: CrowsCharacterCreator, restricted: false
   });
 
-  // Playtest 2 Status Effects
+  // Playtest 3 conditions plus Foundry's tracker status; effects remain manually resolved.
+  CONFIG.specialStatusEffects.DEFEATED = "dead";
   CONFIG.statusEffects = [
+    {
+      id: "dead",
+      name: "Defeated",
+      img: "icons/svg/skull.svg",
+      description: "Marked defeated by the Ref; does not change Stamina or wounds."
+    },
     {
       id: "weakened",
       name: "Weakened",
       img: "icons/skills/melee/unarmed-punch-fist.webp",
-      description: "You take a bane on all tests. Ends at the end of a Dungeon Turn (DT)."
+      description: "You take a bane on all tests, and attacks against you gain an edge. Ends at the end of a Dungeon Turn (DT)."
     },
     {
       id: "vulnerable",
@@ -167,13 +188,13 @@ Hooks.once("init", async () => {
       id: "prone",
       name: "Prone",
       img: "icons/svg/falling.svg",
-      description: "Speed halved, bane on melee attacks, melee attacks against you gain edge, ranged attacks against you take bane."
+      description: "Speed halved; cannot flank; bane on melee attacks; melee attacks against you gain edge; ranged attacks against you take bane. Stand up with a maneuver if speed is at least 1."
     },
     {
       id: "unconscious",
       name: "Unconscious",
       img: "icons/svg/unconscious.svg",
-      description: "Prone, speed 0, no actions/maneuvers, automatic doom on Agility/Strength tests, double bane on Mind notices."
+      description: "Prone, speed 0, no actions, maneuvers, or reactions; automatic doom on Agility/Strength tests; double bane on Mind notices. Attacks against you achieve tier 3 (roll to check for a crit). Damage wakes you; loud noises wake sleepers within 10 squares."
     }
   ];
 
@@ -335,6 +356,11 @@ Hooks.once("ready", () => {
   CrowsTravel.activate();
   CrowsChatActions.activate([...EXPERTISES_CONFIG.general, ...EXPERTISES_CONFIG.spellcasting, ...EXPERTISES_CONFIG.weapon]);
   repairWorldIcons().catch(error => console.error("Crows | Icon repair failed", error));
+  migrateWorldWearables().then(report => {
+    if (!report.failures.length) return;
+    console.error("Crows | Wearable conversions need review", report.failures);
+    ui.notifications.warn("Some wearable conversions need Ref review. Items are retained; check the console and reload to retry.");
+  }).catch(error => console.error("Crows | Wearable conversion failed", error));
   CrowsLoot.migrateGold().catch(error => {
     console.error("Crows | Gold conversion failed", error);
     ui.notifications.error("Gold conversion could not finish. Check the console before retrying.");
@@ -382,12 +408,12 @@ Hooks.once("ready", () => {
     createLootToken: CrowsLoot.createLootToken,
 
     /**
-     * Rolls a d10 Dungeon Encounter Check (Playtest 2 rule)
+     * Rolls a d10 Encounter Check (Playtest 3: roll at or below EN; 1 is immediate)
      */
     rollEncounterCheck,
 
     /**
-     * Rolls a 1d6 Chaos Roll for non-doom Tier 1 spellcasting
+     * Rolls 1d10 + spell rank (0–5); 8+ triggers backlash. Missing rank opens a prompt.
      */
     rollChaos,
 

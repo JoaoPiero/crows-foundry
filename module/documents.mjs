@@ -3,9 +3,11 @@ import { formatNpcSpeed } from "./npc-speeds.mjs";
 import { openDamageAllocationDialog } from "./apps/damage-dialog.mjs";
 import { CrowsChatActions } from "./chat-actions.mjs";
 import { damageSnapshot } from "./chat-state.mjs";
+import { effortSnapshot } from "./effort.mjs";
 import { supplyUpdate } from "./supplies.mjs";
 import { activeDefense, canEquip, isSuit, wornSuit, woundCapacity, woundMap, woundUpdate, woundStats } from "./equipment-rules.mjs";
 import { spanFor, beltCapacity, canChangeTraitBelt, traitBeltCount, goldTotal } from "./inventory.mjs";
+import { isWearable, isMagicLocation, isLegacyMagicLocation, wearableMigrationUpdates } from "./wearables.mjs";
 
 export class CrowsActor extends Actor {
   /** Scene loot has a public exterior without sharing its prepared world actor. */
@@ -100,59 +102,19 @@ export class CrowsActor extends Actor {
       system.availableXP = Math.max(0, (system.totalXP || 0) - (system.spentXP || 0));
       system.xpOverspent = (system.spentXP || 0) > (system.totalXP || 0);
 
-      // Ensure expertises values are bounded
-      if (system.expertises) {
-        for (const [key, exp] of Object.entries(system.expertises)) {
-          if (exp && typeof exp === "object") {
-            if (typeof exp.value !== "number") exp.value = 0;
-            if (typeof exp.max !== "number") exp.max = 0;
-            if (exp.max > 0) {
-              exp.value = Math.clamp(exp.value, 0, exp.max);
-            } else {
-              exp.value = Math.max(0, exp.value);
-            }
-          }
-        }
-      }
+
     }
   }
 
-  /**
-   * Spends 1 use of the specified expertise
-   * @param {string} key - Expertise key (e.g., 'alchemy', 'athletics')
-   * @returns {Promise<{success: boolean, remaining: number, max: number}>}
-   */
-  async spendExpertise(key) {
-    if (this.type !== "crow") return { success: false, remaining: 0, max: 0 };
-    const exp = this.system.expertises?.[key];
-    if (!exp) return { success: false, remaining: 0, max: 0 };
-
-    if (exp.value <= 0) {
-      ui.notifications.warn(`No uses remaining for ${key.capitalize()}!`);
-      return { success: false, remaining: 0, max: exp.max };
-    }
-
-    const newValue = exp.value - 1;
-    await this.update({ [`system.expertises.${key}.value`]: newValue });
-    return { success: true, remaining: newValue, max: exp.max };
+  /** Manual resource spend for macros; chat rolls use their coordinated saved action. */
+  async spendExpertise(key, sourceId = "base") {
+    return CrowsChatActions.request({ action: "effort-spend", actorUuid: this.uuid,
+      snapshot: effortSnapshot(this), key, sourceId });
   }
 
-  /**
-   * Recovers all uses of all expertises back to their maximums (Rest action)
-   * @returns {Promise<void>}
-   */
-  async recoverAllExpertises() {
-    if (this.type !== "crow") return;
-    const updates = {};
-    const expertises = this.system.expertises || {};
-    for (const [key, exp] of Object.entries(expertises)) {
-      if (exp && typeof exp === "object" && exp.max > 0) {
-        updates[`system.expertises.${key}.value`] = exp.max;
-      }
-    }
-    if (Object.keys(updates).length > 0) {
-      await this.update(updates);
-    }
+  async recoverEffort({ inMiasma = false, goodNight = false } = {}) {
+    return CrowsChatActions.request({ action: "effort-rest", actorUuid: this.uuid,
+      snapshot: effortSnapshot(this), inMiasma, goodNight });
   }
 
   /**
@@ -370,6 +332,22 @@ export class CrowsItem extends Item {
   async _preCreate(data, options, user) {
     const result = await super._preCreate(data, options, user);
     if (result === false) return result;
+    if (this.type === "equipment") {
+      if (this.system.isWearable == null && isLegacyMagicLocation(this.system.location) && isWearable(this)) {
+        this.updateSource({ "system.isWearable": true });
+      }
+      if (isLegacyMagicLocation(this.system.location) && ["crow", "monster"].includes(this.parent?.type)) {
+        const siblings = Array.from(this.parent.items?.values?.() ?? []).filter(item => item.id !== this.id);
+        const ownId = this.id ?? "incoming-wearable";
+        const updates = wearableMigrationUpdates({ type: this.parent.type,
+          items: [...siblings, { id: ownId, type: this.type, system: this.system, flags: this.flags }] });
+        const update = updates.find(change => change._id === ownId);
+        if (update) { const { _id, ...fields } = update; this.updateSource(fields); }
+      }
+    }
+    // Crows wield weapons in their hands, including gear arriving by transfer or drop.
+    if (this.type === "equipment" && this.parent?.type === "crow" && this.system.isWeapon)
+      this.updateSource({ "system.isEquipped": /^hand[12]$/.test(this.system.location ?? "") });
     // A second suit arrives stowed; wearing it is an explicit choice.
     if (isSuit(this) && this.system.isEquipped !== false && wornSuit(this.parent)) this.updateSource({ "system.isEquipped": false });
     if (!this.system.contentsType) return result;
@@ -395,8 +373,23 @@ export class CrowsItem extends Item {
         if (changes.system) changes.system[key] = value;
       }
     } catch (error) { ui.notifications.warn(error.message); return false; }
-    const nextItem = { parent: this.parent, name: changes.name ?? this.name, system: { ...this.system, ...update } };
-    if (!canEquip(nextItem)) {
+    // Carry forward old metadata before an item leaves the legacy location proving it was worn.
+    if ("location" in update && !("isWearable" in update) && this.system.isWearable == null && isWearable(this)) {
+      update.isWearable = true;
+      changes["system.isWearable"] = true;
+      if (changes.system) changes.system.isWearable = true;
+    }
+    const nextItem = { type: this.type, flags: this.flags, parent: this.parent, name: changes.name ?? this.name, system: { ...this.system, ...update } };
+    if ("location" in update && isMagicLocation(update.location) && !isWearable(nextItem)
+      && !options?.crowsWearableMigration) {
+      ui.notifications.warn("Only wearable magic accessories belong in magic slots. Armor uses backpack slots.");
+      return false;
+    }
+    if (this.parent?.type === "crow" && nextItem.system.isWeapon && "location" in update) {
+      const equipped = /^hand[12]$/.test(nextItem.system.location ?? "");
+      changes["system.isEquipped"] = equipped;
+      if (changes.system) changes.system.isEquipped = equipped;
+    } else if (!canEquip(nextItem)) {
       changes["system.isEquipped"] = false;
       if (changes.system) changes.system.isEquipped = false;
     }
