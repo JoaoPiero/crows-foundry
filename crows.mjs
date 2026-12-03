@@ -318,19 +318,6 @@ Hooks.on("preCreateActor", (doc, data) => {
 // Set initial loot visibility and Ref-controlled contents access.
 Hooks.on("preCreateActor", (doc, data) => CrowsLoot.onPreCreateActor(doc, data));
 
-// Assign default icons to newly created items by type.
-const ITEM_DEFAULT_ICONS = {
-  equipment:   "systems/fvtt-crows-system/assets/icons/bindle.svg",
-  attack:      "systems/fvtt-crows-system/assets/icons/sword-clash.svg",
-  trait:       "systems/fvtt-crows-system/assets/icons/book-aura.svg",
-  boon:        "systems/fvtt-crows-system/assets/icons/angel-outfit.svg",
-  villageEntry:"systems/fvtt-crows-system/assets/icons/village.svg",
-};
-Hooks.on("preCreateItem", (doc) => {
-  const icon = ITEM_DEFAULT_ICONS[doc.type];
-  if (icon && (!doc.img || doc.img === "icons/svg/item-bag.svg")) doc.updateSource({ img: icon });
-});
-
 // Interactive Chat Handler: Apply Expertise Post-Roll
 Hooks.on("renderChatMessage", (message, html, data) => {
   CrowsChatActions.bind(message, html);
