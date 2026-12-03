@@ -3158,10 +3158,10 @@
 .crows-hourglass-app,
 #crows-dungeon-timer-container {
   position: fixed !important;
-  bottom: 200px !important; /* Floats well above the player list by default */
-  left: 15px !important;
-  right: auto !important;
-  top: auto !important;
+  bottom: 200px; /* default position; overridden by JS drag handler via inline style */
+  left: 15px;
+  right: auto;
+  top: auto;
   width: 175px !important;
   height: auto !important;
   margin: 0 !important;
@@ -6418,6 +6418,66 @@ button.item-cast:active {
 /* Footer */
 .crows-bestiary .bst-footer { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; background: #161b22; border-top: 1px solid #30363d; flex-shrink: 0; }
 .crows-bestiary .bst-count { font-size: 11px; color: #6e7681; }
+
+/* ==========================================================================
+   ITEM SHOP
+   ========================================================================== */
+
+#crows-item-shop .window-content { padding: 0; overflow: hidden; }
+.crows-shop .shop-layout { display: flex; flex-direction: column; height: 100%; background: #0d1117; color: #c9d1d9; font-family: 'Inter', sans-serif; }
+
+/* Toolbar */
+.crows-shop .shop-toolbar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #161b22; border-bottom: 1px solid #30363d; flex-shrink: 0; }
+.crows-shop .shop-search { flex: 1; background: #21262d; border: 1px solid #30363d; border-radius: 4px; color: #c9d1d9; padding: 4px 8px; font-size: 12px; }
+.crows-shop .shop-search:focus { outline: none; border-color: #c4ab77; }
+.crows-shop .shop-filters { display: flex; gap: 4px; flex-wrap: wrap; }
+.crows-shop .shop-filter-btn { background: #21262d; border: 1px solid #30363d; border-radius: 4px; color: #8b949e; padding: 3px 8px; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.crows-shop .shop-filter-btn:hover { border-color: #58a6ff; color: #c9d1d9; }
+.crows-shop .shop-filter-btn.active { background: #c4ab77; border-color: #c4ab77; color: #0d1117; font-weight: 600; }
+
+/* Body */
+.crows-shop .shop-body { display: flex; flex: 1; overflow: hidden; }
+
+/* Item list */
+.crows-shop .shop-list { flex: 0 0 260px; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; border-right: 1px solid #30363d; background: #161b22; }
+.crows-shop .shop-item { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 5px 10px; cursor: grab; border-left: 2px solid transparent; }
+.crows-shop .shop-item:hover { background: #21262d; }
+.crows-shop .shop-item.selected { background: #2d333b; border-left-color: #c4ab77; }
+.crows-shop .shop-item-name { font-size: 12px; color: #c9d1d9; }
+.crows-shop .shop-item-price { font-size: 11px; color: #c4ab77; white-space: nowrap; font-weight: 600; }
+.crows-shop .shop-empty { padding: 12px 10px; font-size: 12px; color: #6e7681; }
+
+/* Preview */
+.crows-shop .shop-preview { flex: 1; padding: 12px 14px; overflow-y: auto; }
+.crows-shop .shop-hint { color: #6e7681; font-size: 12px; margin: 20px 0 0; text-align: center; line-height: 1.6; }
+.crows-shop .shop-preview-title { font-size: 15px; font-weight: 600; color: #e6edf3; margin-bottom: 2px; }
+.crows-shop .shop-preview-type { font-size: 11px; color: #c4ab77; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+.crows-shop .shop-pfield { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; border-bottom: 1px solid #21262d; font-size: 12px; }
+.crows-shop .shop-plabel { flex: 0 0 90px; color: #8b949e; font-size: 11px; }
+.crows-shop .shop-pval { color: #c9d1d9; }
+.crows-shop .shop-pdesc { margin: 8px 0 0; font-size: 11px; color: #8b949e; font-style: italic; }
+.crows-shop .shop-tier { font-size: 11px; padding: 3px 6px; margin-top: 4px; border-radius: 3px; }
+.crows-shop .shop-tier.tier1 { background: #3d1f1f; color: #f97583; }
+.crows-shop .shop-tier.tier2 { background: #1f2d1f; color: #85e89d; }
+.crows-shop .shop-tier.tier3 { background: #1a2840; color: #79b8ff; }
+.crows-shop .shop-cost-badge { display: inline-block; margin-top: 12px; background: rgba(196,171,119,0.15); border: 1px solid #c4ab77; color: #c4ab77; border-radius: 4px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
+.crows-shop .shop-cant-afford { margin-top: 6px; color: #f97583; font-size: 11px; font-style: italic; }
+
+/* Footer */
+.crows-shop .shop-footer { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; background: #161b22; border-top: 1px solid #30363d; flex-shrink: 0; gap: 10px; }
+.crows-shop .shop-footer-left { display: flex; align-items: center; gap: 12px; }
+.crows-shop .shop-footer-right { display: flex; align-items: center; gap: 10px; }
+.crows-shop .shop-count { font-size: 11px; color: #6e7681; }
+.crows-shop .shop-actor-gold { font-size: 11px; color: #8b949e; }
+.crows-shop .shop-actor-gold strong { color: #c4ab77; }
+.crows-shop .shop-actor-gold .fas { color: #c4ab77; }
+.crows-shop .shop-skip-label { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #8b949e; cursor: pointer; white-space: nowrap; }
+.crows-shop .shop-skip-label input { accent-color: #c4ab77; cursor: pointer; }
+.crows-shop .shop-buy-btn { background: #c4ab77; border: 1px solid #c4ab77; color: #0d1117; font-weight: 700; padding: 5px 14px; border-radius: 4px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+.crows-shop .shop-buy-btn:hover:not(:disabled) { background: #dec594; }
+.crows-shop .shop-buy-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.crows-shop .shop-buy-btn.cant-afford { background: #3d1f1f; border-color: #f97583; color: #f97583; }
+.crows-shop .shop-buy-btn.cant-afford:hover:not(:disabled) { background: #4d2020; }
 
 /* ==========================================================================
    ENCOUNTER TABLE RESULT
