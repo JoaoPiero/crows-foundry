@@ -1,0 +1,99 @@
+<div class="crows-oracle">
+
+  <!-- CATEGORY TABS -->
+  <div class="or-tabs">
+    {{#each categories}}
+    <button type="button" class="or-cat-btn {{#if active}}active{{/if}}" data-category="{{id}}" title="{{label}}">
+      <i class="fas {{icon}}"></i>
+      <span>{{label}}</span>
+    </button>
+    {{/each}}
+  </div>
+
+  <div class="or-body">
+
+    <!-- TABLE LIST (left) -->
+    <div class="or-list">
+      {{#each tables}}
+      <div class="or-table-row {{#if active}}active{{/if}}" data-id="{{id}}" title="{{die}} · {{count}} entries">
+        <div class="or-tname">{{name}}</div>
+        <div class="or-tmeta">{{die}} · {{count}} entries</div>
+      </div>
+      {{/each}}
+    </div>
+
+    <!-- MAIN PANEL (right) -->
+    <div class="or-main">
+
+      {{#if selectedTable}}
+      <!-- TABLE HEADER + ROLL -->
+      <div class="or-table-header">
+        <div class="or-table-info">
+          <div class="or-title">{{selectedTable.name}}</div>
+          <div class="or-subtitle">{{selectedTable.die}} · {{selectedTable.entries.length}} entries</div>
+        </div>
+        <button type="button" class="or-roll-btn">
+          <i class="fas fa-dice-d20"></i> Roll {{selectedTable.die}}
+        </button>
+      </div>
+
+      <!-- CURRENT RESULT -->
+      {{#if lastResult}}
+      <div class="or-result">
+        <div class="or-result-header">
+          <span class="or-result-roll">{{lastResult.die}}: <strong>{{lastResult.roll}}</strong></span>
+          {{#if lastResult.min}}
+          <span class="or-result-range">({{lastResult.min}}–{{lastResult.max}})</span>
+          {{/if}}
+        </div>
+        <div class="or-result-text">{{lastResult.result}}</div>
+        <div class="or-result-actions">
+          <button type="button" class="or-whisper-btn" title="Post to chat (GM only)">
+            <i class="fas fa-eye-slash"></i> GM Only
+          </button>
+          <button type="button" class="or-post-btn" title="Post to all players">
+            <i class="fas fa-comments"></i> Post to All
+          </button>
+        </div>
+      </div>
+      {{else}}
+      <div class="or-empty">
+        <i class="fas fa-scroll"></i>
+        <p>Click <strong>Roll {{selectedTable.die}}</strong> to roll this table.</p>
+      </div>
+      {{/if}}
+
+      <!-- ENTRIES TABLE (reference) -->
+      <div class="or-entries">
+        <div class="or-entries-title">Table Entries</div>
+        {{#each selectedTable.entries}}
+        <div class="or-entry">
+          <div class="or-entry-range">
+            {{#if (eq min max)}}{{min}}{{else}}{{min}}–{{max}}{{/if}}
+          </div>
+          <div class="or-entry-result">{{result}}</div>
+        </div>
+        {{/each}}
+      </div>
+
+      {{else}}
+      <div class="or-empty"><i class="fas fa-scroll"></i><p>Select a table on the left.</p></div>
+      {{/if}}
+    </div>
+
+    <!-- HISTORY (far right) -->
+    {{#if history.length}}
+    <div class="or-history">
+      <div class="or-history-title">Recent Rolls</div>
+      {{#each history}}
+      <div class="or-hist-row" data-idx="{{@index}}" title="{{tableName}} — {{die}}: {{roll}}">
+        <div class="or-hist-name">{{tableName}}</div>
+        <div class="or-hist-roll">{{die}}: {{roll}}</div>
+        <div class="or-hist-result">{{result}}</div>
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+
+  </div><!-- end .or-body -->
+</div>

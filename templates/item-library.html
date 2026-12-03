@@ -1,0 +1,112 @@
+<div class="lib-layout">
+  {{!-- Search + filter bar --}}
+  <div class="lib-toolbar">
+    <input class="lib-search" type="search" placeholder="Search items…" value="{{search}}">
+    <div class="lib-filters">
+      {{#each categories}}
+      <button type="button" class="lib-filter-btn {{#if (eq this.key ../activeFilter)}}active{{/if}}" data-filter="{{key}}">{{label}}</button>
+      {{/each}}
+    </div>
+  </div>
+
+  <div class="lib-body">
+    {{!-- Left: item list --}}
+    <ul class="lib-list">
+      {{#each items}}
+      <li class="lib-item {{#if (eq id ../selected.id)}}selected{{/if}}"
+          data-id="{{id}}"
+          data-name="{{name}}"
+          data-category="{{category}}"
+          data-tree="{{system.tree}}">
+        <span class="lib-item-name">{{name}}</span>
+        <span class="lib-item-meta">
+          {{#if (eq category "weapon")}}{{system.traits}}{{/if}}
+          {{#if (eq category "armor")}}AD {{system.armor.defense}}{{/if}}
+          {{#if (eq category "trait")}}{{system.tree}}{{/if}}
+          {{#if (eq category "attack")}}{{system.range}}{{/if}}
+          {{#if (eq category "consumable")}}consumable{{/if}}
+          {{#if (eq category "gear")}}{{system.slots}} slot{{#if (gt system.slots 1)}}s{{/if}}{{/if}}
+        </span>
+      </li>
+      {{else}}
+      <li class="lib-empty">No items match your search.</li>
+      {{/each}}
+    </ul>
+
+    {{!-- Right: preview --}}
+    <div class="lib-preview">
+      {{#if selected}}
+        <div class="lib-preview-body">
+          <div class="lib-preview-title">{{selected.name}}</div>
+          <div class="lib-preview-type">
+            {{#if (eq selected.category "weapon")}}Weapon{{/if}}
+            {{#if (eq selected.category "armor")}}Armor{{/if}}
+            {{#if (eq selected.category "consumable")}}Consumable{{/if}}
+            {{#if (eq selected.category "gear")}}Gear{{/if}}
+            {{#if (eq selected.category "attack")}}Monster Attack{{/if}}
+            {{#if (eq selected.category "trait")}}Trait — {{selected.system.tree}} Tree{{/if}}
+          </div>
+
+          {{!-- Weapon fields --}}
+          {{#if selected.system.isWeapon}}
+          <div class="lib-pfield"><span class="lib-plabel">Attack</span><span class="lib-pval">{{selected.system.weapon.attackFormula}}</span></div>
+          <div class="lib-pfield"><span class="lib-plabel">Range</span><span class="lib-pval">{{selected.system.weapon.range}}</span></div>
+          <div class="lib-pfield"><span class="lib-plabel">Tier 2 dmg</span><span class="lib-pval">{{#if selected.system.weapon.tier2Damage}}{{selected.system.weapon.tier2Damage}}{{else}}— (see card){{/if}}</span></div>
+          <div class="lib-pfield"><span class="lib-plabel">Tier 3 dmg</span><span class="lib-pval">{{#if selected.system.weapon.tier3Damage}}{{selected.system.weapon.tier3Damage}}{{else}}— (see card){{/if}}</span></div>
+          {{/if}}
+
+          {{!-- Armor fields --}}
+          {{#if selected.system.isArmor}}
+          <div class="lib-pfield"><span class="lib-plabel">AD</span><span class="lib-pval">{{selected.system.armor.defense}}</span></div>
+          {{/if}}
+
+          {{!-- Attack fields --}}
+          {{#if (eq selected.category "attack")}}
+          <div class="lib-pfield"><span class="lib-plabel">Bonus</span><span class="lib-pval">{{selected.system.bonus}}</span></div>
+          <div class="lib-pfield"><span class="lib-plabel">Range</span><span class="lib-pval">{{selected.system.range}}</span></div>
+          <div class="lib-pfield"><span class="lib-plabel">Tier 2 dmg</span><span class="lib-pval">{{selected.system.tier2Damage}}</span></div>
+          <div class="lib-pfield"><span class="lib-plabel">Tier 3 dmg</span><span class="lib-pval">{{selected.system.tier3Damage}}</span></div>
+          {{/if}}
+
+          {{!-- Trait fields --}}
+          {{#if (eq selected.category "trait")}}
+          <div class="lib-pfield"><span class="lib-plabel">Tree</span><span class="lib-pval">{{selected.system.tree}}</span></div>
+          <div class="lib-pfield"><span class="lib-plabel">Tier</span><span class="lib-pval">{{selected.system.tier}}</span></div>
+          <div class="lib-pfield"><span class="lib-plabel">Cost</span><span class="lib-pval">{{selected.system.cost}} XP</span></div>
+          <div class="lib-pfield"><span class="lib-plabel">Requires</span><span class="lib-pval">{{#if selected.system.prerequisites}}{{selected.system.prerequisites}}{{else}}None{{/if}}</span></div>
+          {{#if selected.system.description}}
+          <div class="lib-pdesc-rich">{{{selected.system.description}}}</div>
+          {{/if}}
+          {{/if}}
+
+          {{!-- Common: slots + cost + qualities + short desc --}}
+          {{#unless (eq selected.category "attack")}}{{#unless (eq selected.category "trait")}}
+          <div class="lib-pfield"><span class="lib-plabel">Slots</span><span class="lib-pval">{{selected.system.slots}}</span></div>
+          {{#if selected.system.cost}}<div class="lib-pfield"><span class="lib-plabel">Cost</span><span class="lib-pval">{{selected.system.cost}} gc</span></div>{{/if}}
+          {{#if selected.system.traits}}<div class="lib-pfield"><span class="lib-plabel">Qualities</span><span class="lib-pval">{{selected.system.traits}}</span></div>{{/if}}
+          {{#if selected.system.shortDescription}}<p class="lib-pdesc">{{selected.system.shortDescription}}</p>{{/if}}
+          {{/unless}}{{/unless}}
+
+          {{!-- Consumable tier effects --}}
+          {{#if selected.system.isConsumable}}
+            {{#with selected.system.consumable}}
+              {{#if tier1Effect}}<div class="lib-tier tier1"><strong>T1:</strong> {{tier1Effect}}</div>{{/if}}
+              {{#if tier2Effect}}<div class="lib-tier tier2"><strong>T2:</strong> {{tier2Effect}}</div>{{/if}}
+              {{#if tier3Effect}}<div class="lib-tier tier3"><strong>T3:</strong> {{tier3Effect}}</div>{{/if}}
+            {{/with}}
+          {{/if}}
+        </div>
+      {{else}}
+        <p class="lib-hint">Select an item to preview it.</p>
+      {{/if}}
+    </div>
+  </div>
+
+  {{!-- Footer --}}
+  <div class="lib-footer">
+    <span class="lib-count">{{items.length}} item{{#unless (eq items.length 1)}}s{{/unless}}</span>
+    <button type="button" class="lib-add-btn" {{#unless selected}}disabled{{/unless}}>
+      <i class="fas fa-plus"></i> Add to Selected Actor
+    </button>
+  </div>
+</div>

@@ -1,0 +1,59 @@
+<form class="crows-rest-form" autocomplete="off">
+  <div class="rest-header-row">
+    <label class="rest-miasma-check">
+      {{#if isGM}}
+      <input type="checkbox" name="inMiasma" {{#if inMiasma}}checked{{/if}}>
+      {{else}}
+      <input type="checkbox" name="inMiasma" {{#if inMiasma}}checked{{/if}} disabled>
+      {{/if}}
+      <strong>Resting in the Miasma</strong>
+      <span class="rest-hint">(blocks Effort &amp; Expertise recovery; Miasma RR required)</span>
+    </label>
+  </div>
+
+  <table class="rest-characters-table">
+    <thead>
+      <tr>
+        <th class="col-name">Character</th>
+        <th class="col-wounds">Wounds</th>
+        <th class="col-effort">Effort</th>
+        <th class="col-ration">Has Ration?</th>
+        <th class="col-activity">Rest Activity</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each characters}}
+      <tr class="rest-character-row" data-id="{{id}}">
+        <td class="col-name">
+          <img class="rest-avatar" src="{{img}}" title="{{name}}" width="24" height="24" style="border-radius:3px;vertical-align:middle;margin-right:6px">
+          {{name}}{{#unless canEdit}} <span style="opacity:0.5;font-size:0.75em">(watching)</span>{{/unless}}
+        </td>
+        <td class="col-wounds">{{wounds}}</td>
+        <td class="col-effort">{{effortValue}}/{{effortMax}}</td>
+        <td class="col-ration">
+          <input type="checkbox" class="ration-check" {{#if hasRation}}checked{{/if}} {{#unless canEdit}}disabled{{/unless}} title="Has at least 1 ration for this rest">
+        </td>
+        <td class="col-activity">
+          <select class="activity-select" aria-label="Rest activity for {{name}}" {{#unless canEdit}}disabled{{/unless}}>
+            {{#each activities}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </td>
+      </tr>
+      {{else}}
+      <tr><td colspan="5" class="rest-empty">No living Crows found in this world.</td></tr>
+      {{/each}}
+    </tbody>
+  </table>
+
+  <div class="rest-footer">
+    <p class="rest-note">Applies automatically: Stamina reset, wound removal (−1 each), Effort recovery (if not in Miasma). <em>Tend Wounds, Good Night's Rest extra Effort, and manual activity effects are announced in chat.</em></p>
+    {{#if isGM}}
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button type="button" class="execute-rest rest-primary"><i class="fas fa-campfire"></i> Execute Rest</button>
+      <button type="button" class="cancel-rest" style="background:none;border:1px solid var(--color-border-dark,#444);padding:4px 10px;border-radius:4px;cursor:pointer">Cancel</button>
+    </div>
+    {{else}}
+    <p style="margin-top:8px;opacity:0.7">Waiting for the Ref to execute rest…</p>
+    {{/if}}
+  </div>
+</form>

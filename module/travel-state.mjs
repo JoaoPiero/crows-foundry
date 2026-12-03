@@ -104,7 +104,7 @@ export function applyTravelAction(current, request, { user, actors, users, sessi
     case "record": {
       const actor = actors.find(actor => actor.id === request.actorId);
       if (!state.roster.includes(request.actorId) || (!gm && !owns(actor))) throw new Error("You can only record results for a traveler you own.");
-      if (!["result", "notes"].includes(request.field)) throw new Error("Unknown record field.");
+      if (!["result", "notes", "task", "char"].includes(request.field)) throw new Error("Unknown record field.");
       state.records[request.actorId] = { ...state.records[request.actorId], [request.field]: String(request.value ?? "").slice(0, 4000) };
       break;
     }

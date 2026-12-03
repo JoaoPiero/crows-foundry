@@ -1,5 +1,5 @@
 /** Shared attack-style circumstance controls for every power and resistance roll. */
-export function renderCircumstanceSelector() {
+export function renderCircumstanceSelector(defaultCircumstance = "standard") {
   return `<div class="form-group circumstance-group">
     <label class="group-label"><i class="fas fa-balance-scale"></i> Circumstance</label>
     <div class="radio-list">
@@ -10,7 +10,7 @@ export function renderCircumstanceSelector() {
         ["bane", "Bane", "-2 to roll"],
         ["double-bane", "Double Bane", "-1 Outcome Tier"]
       ].map(([value, title, description]) => `<label class="radio-option opt-${value}">
-        <input type="radio" name="circumstance" value="${value}"${value === "standard" ? " checked" : ""} />
+        <input type="radio" name="circumstance" value="${value}"${value === defaultCircumstance ? " checked" : ""} />
         <span class="opt-title">${title}</span>
         <span class="opt-desc">${description}</span>
       </label>`).join("")}

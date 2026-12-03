@@ -1,0 +1,76 @@
+<div class="bst-layout">
+  <div class="bst-toolbar">
+    <input class="bst-search" type="search" placeholder="Search monsters…" value="{{search}}">
+    <div class="bst-filters">
+      {{#each categories}}
+      <button type="button" class="bst-filter-btn {{#if (eq key ../activeFilter)}}active{{/if}}" data-filter="{{key}}">{{label}}</button>
+      {{/each}}
+    </div>
+  </div>
+
+  <div class="bst-body">
+    <ul class="bst-list">
+      {{#each monsters}}
+      <li class="bst-monster-row {{#if (eq id ../selected.id)}}selected{{/if}}" data-id="{{id}}">
+        <div class="bst-monster-name">{{name}}</div>
+        <div class="bst-monster-meta">
+          <span>P{{actor.system.power}}</span>
+          <span>{{actor.system.type}}</span>
+          <span>{{actor.system.stamina.max}} ST</span>
+        </div>
+      </li>
+      {{else}}
+      <li class="bst-empty">No monsters match your search.</li>
+      {{/each}}
+    </ul>
+
+    <div class="bst-preview">
+      {{#if selected}}
+        <div class="bst-preview-title">{{selected.name}}</div>
+        <div class="bst-preview-type">Power {{selected.actor.system.power}} &mdash; {{selected.actor.system.type}} &mdash; {{selected.actor.system.size}}</div>
+
+        <div class="bst-stat-block">
+          <div class="bst-stat"><span class="bst-sl">Stamina</span><span class="bst-sv">{{selected.actor.system.stamina.max}}</span></div>
+          <div class="bst-stat"><span class="bst-sl">Agility</span><span class="bst-sv">{{selected.actor.system.characteristics.agility}}</span></div>
+          <div class="bst-stat"><span class="bst-sl">Mind</span><span class="bst-sv">{{selected.actor.system.characteristics.mind}}</span></div>
+          <div class="bst-stat"><span class="bst-sl">Strength</span><span class="bst-sv">{{selected.actor.system.characteristics.strength}}</span></div>
+          {{#if selected.actor.system.coins}}<div class="bst-stat"><span class="bst-sl">Coins</span><span class="bst-sv">{{selected.actor.system.coins}} gc</span></div>{{/if}}
+        </div>
+
+        <p class="bst-desc">{{selected.description}}</p>
+
+        {{#if selected.actor.items}}
+        <div class="bst-attacks-title">Attacks & Features</div>
+        {{#each selected.actor.items}}
+        <div class="bst-attack-row {{type}}">
+          <span class="bst-attack-name">{{name}}</span>
+          {{#if (eq type "attack")}}
+          <span class="bst-attack-range">{{system.range}}</span>
+          <div class="bst-attack-tiers">
+            <span class="tier2"><strong>T2:</strong> {{system.tier2Damage}}</span>
+            <span class="tier3"><strong>T3:</strong> {{system.tier3Damage}}</span>
+          </div>
+          {{/if}}
+        </div>
+        {{/each}}
+        {{/if}}
+
+        <div class="bst-actions">
+          {{#if isGM}}
+          <button type="button" class="bst-create-btn"><i class="fas fa-plus"></i> Create Actor</button>
+          <button type="button" class="bst-create-scene-btn"><i class="fas fa-map-marker-alt"></i> Create + Place on Scene</button>
+          {{else}}
+          <p style="font-size:11px;color:#6e7681;">Ask the Ref to add this monster.</p>
+          {{/if}}
+        </div>
+      {{else}}
+        <p class="bst-hint">Select a monster to preview it.</p>
+      {{/if}}
+    </div>
+  </div>
+
+  <div class="bst-footer">
+    <span class="bst-count">{{monsters.length}} monster{{#unless (eq monsters.length 1)}}s{{/unless}}</span>
+    <span style="font-size:11px;color:#6e7681">Ref creates actors — players browse only</span>
+  </div>
+</div>

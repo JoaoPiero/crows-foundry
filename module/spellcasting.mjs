@@ -1,5 +1,5 @@
 import { renderCircumstanceSelector } from "./roll-dialog.mjs";
-import { rollPowerRoll } from "./power-roll.mjs";
+import { rollPowerRoll, weakenedPenalty } from "./power-roll.mjs";
 import { createRollState, rollFlags, renderRollState } from "./chat-state.mjs";
 
 export async function castSpell(actor, item, { circumstance = "standard", modifier = 0 } = {}) {
@@ -8,7 +8,7 @@ export async function castSpell(actor, item, { circumstance = "standard", modifi
   if (Number(item.system.consumable?.maxUD) > 0 && Number(item.system.consumable.currentUD) <= 0)
     throw new Error("This spellbook is depleted. Restore its usage dice after resting, or resolve a trait exception manually.");
   const { roll, tier, isCrit, isDoom } = await rollPowerRoll({
-    modifier: Number(actor.system.characteristics?.mind ?? 0) + Number(modifier), circumstance
+    modifier: Number(actor.system.characteristics?.mind ?? 0) + Number(modifier) + weakenedPenalty(actor), circumstance, actor
   });
   const effects = item.system.consumable ?? {};
   const outcomes = Object.fromEntries([1, 2, 3].map(t => [t, {

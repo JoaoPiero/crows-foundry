@@ -116,14 +116,21 @@ export class CrowsChatActions {
       if (state.expertise || state.isDoom || state.tier >= 3
         || Object.values(state.actions).some(action => action.status !== "cancelled"))
         throw new Error("This roll can no longer be upgraded.");
-      const exp = expertisePool(actor, request.key);
-      if (!exp || !(Number(exp.value) > 0)) throw new Error("No expertise uses remain.");
+      const exp = request.key != null ? expertisePool(actor, request.key) : null;
+      // PT3: crows spend 1 Effort directly (key may be null); monsters still use per-expertise pools
+      if (actor.type !== "monster") {
+        const effort = actor.system?.effort;
+        if (!effort || !(Number(effort.value) > 0)) throw new Error("No Effort remaining.");
+      } else {
+        if (!exp || !(Number(exp.value) > 0)) throw new Error("No expertise uses remain.");
+      }
       key = "expertise";
       apply = async () => {
         const result = await spendChatExpertise(actor, request.key);
         if (!result.success) throw new Error("Could not spend expertise.");
         state.tier++;
-        state.expertise = { key: request.key, label: expertiseLabel(actor, request.key, this.expertiseLabels), remaining: result.remaining };
+        const label = request.key != null ? expertiseLabel(actor, request.key, this.expertiseLabels) : "Effort";
+        state.expertise = { key: request.key, label, remaining: result.remaining };
         state.revision++;
         return result;
       };
@@ -133,13 +140,24 @@ export class CrowsChatActions {
       if (!state.expertise || state.actions.expertise?.status !== "applied"
         || Object.values(state.actions).some(action => ["pending", "needs review"].includes(action.status)))
         throw new Error("This expertise cannot be undone until pending actions have been reviewed.");
-      const exp = expertisePool(actor, state.expertise.key);
-      if (!exp) throw new Error("The original actor or expertise is unavailable.");
+      const expKey = state.expertise.key;
+      const exp = expKey != null ? expertisePool(actor, expKey) : null;
+      // For crows (key null) or monsters: resolve availability
+      if (expKey != null && !exp) throw new Error("The original actor or expertise is unavailable.");
       key = "undo-expertise";
       apply = async () => {
-        const remaining = Math.min(Number(exp.max), Number(exp.value) + 1);
-        if (!Number.isFinite(remaining)) throw new Error("The expertise uses need GM review.");
-        await setExpertiseUses(actor, state.expertise.key, remaining);
+        let remaining;
+        if (actor.type !== "monster" || expKey == null) {
+          // PT3 crow: refund 1 Effort
+          const effortMax = actor.system?.effort?.max ?? 0;
+          const effortNow = actor.system?.effort?.value ?? 0;
+          remaining = Math.min(effortMax, effortNow + 1);
+          await actor.update({ "system.effort.value": remaining });
+        } else {
+          remaining = Math.min(Number(exp.max), Number(exp.value) + 1);
+          if (!Number.isFinite(remaining)) throw new Error("The expertise uses need GM review.");
+          await setExpertiseUses(actor, expKey, remaining);
+        }
         state.tier--;
         state.expertise = null;
         state.actions.expertise.status = "cancelled";
@@ -172,9 +190,14 @@ export class CrowsChatActions {
     const before = { tier: state.tier, expertise: state.expertise ?? null,
       expertiseUndone: state.expertiseUndone ?? false, expertiseStatus: state.actions.expertise?.status };
     let after;
-    if (request.action === "expertise") after = { ...before, tier: state.tier + 1,
-      expertise: { key: request.key, label: expertiseLabel(actor, request.key, this.expertiseLabels),
-        remaining: Number(expertisePool(actor, request.key).value) - 1 } };
+    if (request.action === "expertise") {
+      const effortOrUses = actor.type !== "monster"
+        ? Number(actor.system?.effort?.value ?? 0) - 1
+        : Number(expertisePool(actor, request.key)?.value ?? 0) - 1;
+      const expLabel = request.key != null ? expertiseLabel(actor, request.key, this.expertiseLabels) : "Effort";
+      after = { ...before, tier: state.tier + 1,
+        expertise: { key: request.key, label: expLabel, remaining: effortOrUses } };
+    }
     if (request.action === "undo-expertise") after = { ...before, tier: state.tier - 1, expertise: null,
       expertiseUndone: true, expertiseStatus: "cancelled" };
     state.actions[key] = { status: "pending", userId,
@@ -242,12 +265,19 @@ export class CrowsChatActions {
     const actor = await resolveActor(state.actorUuid);
     if (data.action === "expertise") {
       if (!actor?.isOwner) throw new Error("You do not own this roll's actor.");
-      const options = expertisePools(actor).filter(([, exp]) => exp.value > 0);
-      if (!options.length) throw new Error("No expertise uses remain.");
+      if (actor.type !== "monster") {
+        // PT3 crows: spend 1 Effort directly — no dialog, no expertise selection
+        if (!(actor.system?.effort?.value > 0)) throw new Error("No Effort remaining.");
+        await this.request({ messageId: message.id, action: "expertise", key: null });
+        return;
+      }
+      // Monsters: still pick which expertise pool to use
+      const options = expertisePools(actor).filter(([, exp]) => Number(exp.value) > 0);
+      if (!options.length) throw new Error("No expertise uses remaining.");
       return new Dialog({
         title: "Apply Expertise (+1 Tier)",
-        content: `<form class="crows-dialog-form"><p>Choose an expertise with the Ref.</p><div class="form-group"><select name="expertise">${options.map(([key, exp]) =>
-          `<option value="${escapeHTML(key)}">${escapeHTML(expertiseLabel(actor, key, this.expertiseLabels))} (${exp.value}/${exp.max})</option>`).join("")}</select></div></form>`,
+        content: `<form class="crows-dialog-form"><div class="form-group"><select name="expertise">${options.map(([key]) =>
+          `<option value="${escapeHTML(key)}">${escapeHTML(expertiseLabel(actor, key, this.expertiseLabels))}</option>`).join("")}</select></div></form>`,
         buttons: {
           apply: {
             icon: '<i class="fas fa-check"></i>',
@@ -257,9 +287,7 @@ export class CrowsChatActions {
               catch (err) { ui.notifications.warn(err.message); }
             }
           },
-          cancel: {
-            label: "Cancel"
-          }
+          cancel: { label: "Cancel" }
         }
       }, { classes: ["crows", "dialog", "crows-dialog"] }).render(true);
     }

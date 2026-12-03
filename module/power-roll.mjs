@@ -18,12 +18,37 @@ export function powerRollFormula(modifier = 0, circumstance = "standard") {
   return `2d10 ${bonus >= 0 ? "+" : "-"} ${Math.abs(bonus)}`;
 }
 
+export function weakenedPenalty(actor) {
+  return actor?.system?.isWeakened ? -2 : 0;
+}
+
+const CIRCUMSTANCE_LADDER = ["double-bane", "bane", "standard", "edge", "double-edge"];
+
+/** Shifts circumstance one step toward bane for prone/unconscious actors. */
+export function conditionCircumstance(actor, circumstance = "standard") {
+  if (!actor?.statuses) return circumstance;
+  if (!actor.statuses.has("prone") && !actor.statuses.has("unconscious")) return circumstance;
+  const idx = CIRCUMSTANCE_LADDER.indexOf(circumstance);
+  return idx <= 0 ? "double-bane" : CIRCUMSTANCE_LADDER[idx - 1];
+}
+
+/** Returns true if the actor is unconscious and the charKey is strength or agility (auto-doom per PT3). */
+export function isAutoDoomCondition(actor, charKey) {
+  if (!actor?.statuses?.has("unconscious")) return false;
+  return charKey === "strength" || charKey === "agility";
+}
+
 /** Evaluate once, retaining the Foundry Roll for dice display and chat publication. */
-export async function rollPowerRoll({ modifier = 0, circumstance = "standard", formula } = {}) {
+export async function rollPowerRoll({ modifier = 0, circumstance = "standard", formula, actor, charKey } = {}) {
+  const adjustedCircumstance = conditionCircumstance(actor, circumstance);
   // Stat-block attack bonuses historically allow Foundry formula expressions.
-  const roll = new Roll(formula ?? powerRollFormula(modifier, circumstance));
+  const roll = new Roll(formula ?? powerRollFormula(modifier, adjustedCircumstance));
   await roll.evaluate();
   const natural = roll.dice[0].results.filter(result => result.active !== false)
     .slice(0, 2).reduce((sum, result) => sum + result.result, 0);
-  return { roll, ...resolvePowerRoll({ natural, total: roll.total, circumstance }) };
+  const result = resolvePowerRoll({ natural, total: roll.total, circumstance: adjustedCircumstance });
+  if (isAutoDoomCondition(actor, charKey)) {
+    return { roll, ...result, isDoom: true, tier: 1, isCrit: false, canApplyExpertise: false };
+  }
+  return { roll, ...result };
 }

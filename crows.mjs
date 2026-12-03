@@ -24,11 +24,57 @@ import { CrowsTravel } from "./module/travel.mjs";
 import { CrowsTravelHelper, addTravelButton, addTravelToDocumentDirectory, refreshTravelButton } from "./module/apps/travel-helper.mjs";
 import { repairWorldIcons } from "./module/icon-repairs.mjs";
 import { onHotbarDrop, useItemShortcut } from "./module/hotbar.mjs";
+import { CrowsCombat, bindCombatTrackerHook } from "./module/combat.mjs";
 import { CrowsCharacterCreator, addCharacterCreatorButton, addCharacterCreatorToDocumentDirectory,
   refreshCharacterCreatorButtons } from "./module/apps/character-creator.mjs";
+import { CrowsRest, CrowsRestDialog } from "./module/rest-automation.mjs";
+import { CrowsXPDialog } from "./module/xp-distributor.mjs";
+import { CrowsItemLibrary } from "./module/apps/item-library.mjs";
+import { CrowsTraitShop } from "./module/apps/trait-shop.mjs";
+import { CrowsBestiary } from "./module/apps/bestiary.mjs";
+import { CrowsOracle } from "./module/apps/oracle.mjs";
+import { CrowsDoom } from "./module/doom-state.mjs";
+import { CrowsDoomTracker } from "./module/apps/doom-tracker.mjs";
+import { activateLevelSystem, getActorLevel, levelFromXP, LEVEL_THRESHOLDS } from "./module/level-system.mjs";
+
+bindCombatTrackerHook();
+
+function _addDirectoryButton(cls, icon, label, onClick, gmOnly = false) {
+  return (app, html = app?.element) => {
+    if (gmOnly && !game.user.isGM) return;
+    const root = html?.querySelector ? html : html?.[0];
+    if (!root?.querySelector) return;
+    if (root.querySelector(`.${cls}`)) return;
+    const doc = root.ownerDocument ?? document;
+    const btn = doc.createElement("button");
+    btn.type = "button"; btn.className = cls;
+    btn.innerHTML = `<i class="fas ${icon}"></i> ${label}`;
+    btn.style.cssText = "width:100%;margin-top:4px;background:#21262d;border:1px solid #30363d;color:#c9d1d9;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:12px;";
+    btn.addEventListener("click", onClick);
+    btn.addEventListener("mouseenter", () => { btn.style.background = "#2d333b"; });
+    btn.addEventListener("mouseleave", () => { btn.style.background = "#21262d"; });
+    const footer = root.matches?.(".directory-footer") ? root : root.querySelector(".directory-footer");
+    if (footer) footer.append(btn);
+    else root.append(btn);
+  };
+}
+
+const _addOracleButton      = _addDirectoryButton("crows-oracle-btn",       "fa-scroll", "Oracle",       () => CrowsOracle.open(),       true);
+const _addBestiaryButton    = _addDirectoryButton("crows-bestiary-btn",      "fa-dragon", "Bestiary",     () => CrowsBestiary.open(),     true);
+const _addItemLibraryButton = _addDirectoryButton("crows-item-library-btn",  "fa-book",   "Item Library", () => CrowsItemLibrary.open());
 
 Hooks.on("renderActorDirectory", addCharacterCreatorButton);
 Hooks.on("renderActorDirectory", addTravelButton);
+Hooks.on("renderActorDirectory", _addItemLibraryButton);
+Hooks.on("renderActorDirectory", _addBestiaryButton);
+Hooks.on("renderActorDirectory", _addOracleButton);
+Hooks.on("renderDocumentDirectory", app => {
+  if (app?.documentName === "Actor" || app?.collection?.documentName === "Actor" || app?.tabName === "actors") {
+    _addItemLibraryButton(app);
+    _addBestiaryButton(app);
+    _addOracleButton(app);
+  }
+});
 Hooks.on("renderDocumentDirectory", addTravelToDocumentDirectory);
 Hooks.on("renderSidebar", refreshTravelButton);
 Hooks.once("ready", refreshTravelButton);
@@ -40,6 +86,25 @@ Hooks.on("renderDocumentDirectory", addCharacterCreatorToDocumentDirectory);
 Hooks.on("renderSidebar", refreshCharacterCreatorButtons);
 Hooks.once("ready", refreshCharacterCreatorButtons);
 Hooks.once("ready", () => CrowsSetupGuide.showOnFirstVisit());
+
+// Add Trait Advancement button to crow actor sheet header
+Hooks.on("renderActorSheet", (app, html) => {
+  if (app.actor?.type !== "crow") return;
+  const root = html?.[0] ?? html;
+  if (!root?.querySelector) return;
+  if (root.querySelector(".crows-trait-shop-btn")) return;
+  const header = root.querySelector(".window-header .window-title") ?? root.querySelector(".sheet-header");
+  if (!header) return;
+  const btn = root.ownerDocument.createElement("button");
+  btn.type = "button"; btn.className = "crows-trait-shop-btn";
+  btn.title = "Open Trait Advancement";
+  btn.innerHTML = '<i class="fas fa-graduation-cap"></i> Traits';
+  btn.style.cssText = "font-size:11px;padding:3px 8px;margin-left:4px;background:#21262d;border:1px solid #30363d;border-radius:4px;color:#c9d1d9;cursor:pointer;white-space:nowrap;";
+  btn.addEventListener("click", ev => { ev.preventDefault(); CrowsTraitShop.open(app.actor); });
+  btn.addEventListener("mouseenter", () => { btn.style.background = "#2d333b"; });
+  btn.addEventListener("mouseleave", () => { btn.style.background = "#21262d"; });
+  header.after(btn);
+});
 Hooks.on("updateUser", user => {
   if (user.id === game.user.id) refreshCharacterCreatorButtons();
 });
@@ -48,12 +113,19 @@ Hooks.on("updateSetting", setting => {
 });
 
 Hooks.once("init", async () => {
-  console.log("Crows | Initializing MCDM Crows System (Playtest 2 & Physical Ground Loot)");
+  console.log("Crows | Initializing MCDM Crows System (Playtest 3)");
+
+  // General-purpose Handlebars helpers
+  Handlebars.registerHelper("eq",  (a, b) => a === b);
+  Handlebars.registerHelper("neq", (a, b) => a !== b);
+  Handlebars.registerHelper("gt",  (a, b) => a > b);
+  Handlebars.registerHelper("lt",  (a, b) => a < b);
 
   // Configure custom Document implementations
   CONFIG.Actor.documentClass = CrowsActor;
   CONFIG.Item.documentClass = CrowsItem;
   CONFIG.Token.objectClass = CrowsToken;
+  CONFIG.Combat.documentClass = CrowsCombat;
 
   // Configure System Data Models
   CONFIG.Actor.dataModels = {
@@ -106,9 +178,16 @@ Hooks.once("init", async () => {
     }
   });
 
+  // Doom Tracker world setting
+  CrowsDoom.register(() => { if (game.crows?.doomHUD) game.crows.doomHUD.render(false); });
+
   // Ground loot chat settings
   CrowsLoot.registerSettings();
   CrowsTravel.register(() => CrowsTravelHelper.sync());
+  CrowsRest.register(state => {
+    if (state.open) CrowsRestDialog.open();
+    else CrowsRestDialog.closeAll();
+  });
   game.settings.registerMenu("fvtt-crows-system", "travelHelper", {
     name: "Travel Together", label: "Open Travel Helper",
     hint: "Coordinate the traveling party, pace votes, roles, and the daily procedure.",
@@ -137,44 +216,50 @@ Hooks.once("init", async () => {
     icon: "fas fa-feather", type: CrowsCharacterCreator, restricted: false
   });
 
-  // Playtest 2 Status Effects
+  // Playtest 3 Conditions
   CONFIG.statusEffects = [
+    {
+      id: "frightened",
+      name: "Frightened",
+      img: "icons/svg/terror.svg",
+      description: "Can't willingly move closer to the source of fear."
+    },
+    {
+      id: "slowed",
+      name: "Slowed",
+      img: "icons/svg/stagger.svg",
+      description: "Speed −2."
+    },
     {
       id: "weakened",
       name: "Weakened",
       img: "icons/skills/melee/unarmed-punch-fist.webp",
-      description: "You take a bane on all tests. Ends at the end of a Dungeon Turn (DT)."
+      description: "−2 to all characteristics on power rolls."
     },
     {
-      id: "vulnerable",
-      name: "Vulnerable",
-      img: "icons/skills/wounds/injury-pain-body-orange.webp",
-      description: "Each time you take damage, you take an additional 1d6 damage. Ends at the end of a DT."
-    },
-    {
-      id: "blessed",
-      name: "Blessed",
-      img: "icons/magic/holy/prayer-hands-glowing-yellow.webp",
-      description: "You gain an edge on all tests, and attacks deal additional damage equal to the characteristic used. Ends at the end of a DT."
+      id: "restrained",
+      name: "Restrained",
+      img: "icons/svg/net.svg",
+      description: "Speed 0. Can't move."
     },
     {
       id: "grabbed",
       name: "Grabbed",
       img: "icons/weapons/fist/claw-grey-black.webp",
-      description: "Speed is 0, can't flank, attacks against you gain an edge."
+      description: "Speed 0. Can't move away from the grabber."
     },
     {
       id: "prone",
       name: "Prone",
       img: "icons/svg/falling.svg",
-      description: "Speed halved, bane on melee attacks, melee attacks against you gain edge, ranged attacks against you take bane."
+      description: "Speed −1. Bane on power rolls. Melee attacks against you gain edge, ranged attacks gain bane."
     },
     {
       id: "unconscious",
       name: "Unconscious",
       img: "icons/svg/unconscious.svg",
-      description: "Prone, speed 0, no actions/maneuvers, automatic doom on Agility/Strength tests, double bane on Mind notices."
-    }
+      description: "Prone. Speed 0. Can't take actions or maneuvers. Auto-doom on AGI/STR tests."
+    },
   ];
 
   // Trackable attributes for tokens
@@ -246,16 +331,8 @@ Hooks.on("renderChatMessage", (message, html, data) => {
   html.find(".crows-miasma-gain-cruelty-btn").click(async (ev) => {
     ev.preventDefault();
     const btn = $(ev.currentTarget);
-    const actorId = btn.data("actorId");
-    const actor = (message.speaker?.token ? game.scenes.get(message.speaker.scene)?.tokens.get(message.speaker.token)?.actor : game.actors.get(actorId));
-    if (!actor) {
-      ui.notifications.error("Actor not found.");
-      return;
-    }
-    if (!actor.isOwner && !game.user.isGM) {
-      ui.notifications.warn("You do not have permission for this actor.");
-      return;
-    }
+    const actor = requireChatActor(message, btn);
+    if (!actor) return;
 
     const newCruelty = await actor.adjustCruelty(1);
     ui.notifications.warn(`${actor.name}'s Cruelty increased to ${newCruelty}!`);
@@ -269,16 +346,8 @@ Hooks.on("renderChatMessage", (message, html, data) => {
   html.find(".crows-miasma-clear-cruelty-btn").click(async (ev) => {
     ev.preventDefault();
     const btn = $(ev.currentTarget);
-    const actorId = btn.data("actorId");
-    const actor = (message.speaker?.token ? game.scenes.get(message.speaker.scene)?.tokens.get(message.speaker.token)?.actor : game.actors.get(actorId));
-    if (!actor) {
-      ui.notifications.error("Actor not found.");
-      return;
-    }
-    if (!actor.isOwner && !game.user.isGM) {
-      ui.notifications.warn("You do not have permission for this actor.");
-      return;
-    }
+    const actor = requireChatActor(message, btn);
+    if (!actor) return;
 
     await actor.clearCruelty();
     ui.notifications.info(`${actor.name} purged all levels of cruelty (Cruelty: 0).`);
@@ -289,16 +358,8 @@ Hooks.on("renderChatMessage", (message, html, data) => {
   html.find(".crows-miasma-apply-effect-btn").click(async (ev) => {
     ev.preventDefault();
     const btn = $(ev.currentTarget);
-    const actorId = btn.data("actorId");
-    const actor = (message.speaker?.token ? game.scenes.get(message.speaker.scene)?.tokens.get(message.speaker.token)?.actor : game.actors.get(actorId));
-    if (!actor) {
-      ui.notifications.error("Actor not found.");
-      return;
-    }
-    if (!actor.isOwner && !game.user.isGM) {
-      ui.notifications.warn("You do not have permission for this actor.");
-      return;
-    }
+    const actor = requireChatActor(message, btn);
+    if (!actor) return;
 
     const title = btn.data("title");
     const firstEffect = decodeURIComponent(btn.data("first") || "");
@@ -342,6 +403,16 @@ Hooks.on("renderChatMessage", (message, html, data) => {
   });
 });
 
+function requireChatActor(message, btn) {
+  const actorId = btn.data("actorId");
+  const actor = message.speaker?.token
+    ? game.scenes.get(message.speaker.scene)?.tokens.get(message.speaker.token)?.actor
+    : game.actors.get(actorId);
+  if (!actor) { ui.notifications.error("Actor not found."); return null; }
+  if (!actor.isOwner && !game.user.isGM) { ui.notifications.warn("You do not have permission for this actor."); return null; }
+  return actor;
+}
+
 async function importContent(packs) {
   const report = await CrowsContentImport.run(packs);
   const summary = CrowsContentImport.describe(report);
@@ -354,7 +425,9 @@ Hooks.once("ready", () => {
   // Loot transfers requested by players are executed by the active GM's client
   CrowsLoot.activateSocket();
   CrowsTravel.activate();
+  CrowsRest.activate();
   CrowsChatActions.activate([...EXPERTISES_CONFIG.general, ...EXPERTISES_CONFIG.spellcasting, ...EXPERTISES_CONFIG.weapon]);
+  activateLevelSystem();
   repairWorldIcons().catch(error => console.error("Crows | Icon repair failed", error));
   CrowsLoot.migrateGold().catch(error => {
     console.error("Crows | Gold conversion failed", error);
@@ -365,12 +438,35 @@ Hooks.once("ready", () => {
   const timerHUD = new CrowsDungeonTimer();
   timerHUD.render(true);
 
+  // Initialize and render the Doom Tracker HUD
+  const doomHUD = new CrowsDoomTracker();
+  doomHUD.render(true);
+
   // Expose system helper utilities
   game.crows = {
     travel: { show: () => CrowsTravelHelper.show() },
+    rest: () => CrowsRest.request({ action: "open" }),
+    xp: () => CrowsXPDialog.show(),
     useItemShortcut,
     createCrow: () => new CrowsCharacterCreator().render(true),
+    itemLibrary: () => CrowsItemLibrary.open(),
+    bestiary: () => CrowsBestiary.open(),
+    oracle: () => CrowsOracle.open(),
+    traitShop: actor => {
+      if (!actor) actor = canvas.tokens?.controlled?.[0]?.actor;
+      if (!actor || actor.type !== "crow") { ui.notifications.warn("Select a Crow to open Trait Advancement."); return; }
+      return CrowsTraitShop.open(actor);
+    },
+    levelFromXP,
+    getActorLevel,
+    LEVEL_THRESHOLDS,
     timerHUD: timerHUD,
+    doomHUD: doomHUD,
+    doom: {
+      get value() { return CrowsDoom.getState().value; },
+      adjust: delta => CrowsDoom.adjust(delta),
+      reset: () => CrowsDoom.reset(),
+    },
 
     /**
      * Hourglass Dungeon Turn Timer API
@@ -418,5 +514,6 @@ Hooks.once("ready", () => {
     importMonsters: () => importContent([IMPORT_PACKS[3]]),
     importPlaytestItems: () => importContent(IMPORT_PACKS)
   };
+  CrowsTravelHelper.seedOnPageLoad();
   CrowsTravelHelper.sync();
 });

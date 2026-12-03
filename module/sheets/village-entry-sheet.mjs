@@ -1,4 +1,5 @@
-import { VILLAGE_ENTRY_TYPE, VILLAGE_LABELS, VILLAGE_STATUSES, validateVillageEntry } from "../village.mjs";
+import { VILLAGE_ENTRY_TYPE, VILLAGE_LABELS, VILLAGE_STATUSES, validateVillageEntry,
+  INSTITUTION_CATALOG, CRYPT_BOONS, CROW_BENEFITS, NPC_ROLES } from "../village.mjs";
 
 export class CrowsVillageEntrySheet extends ItemSheet {
   static get defaultOptions() {
@@ -18,10 +19,21 @@ export class CrowsVillageEntrySheet extends ItemSheet {
     const actors = game.actors.filter(a => a.visible && a.type !== "village");
     const actorOptions = actors.map(a => ({ id: a.id, name: a.name, selected: a.id === system.actorId }));
     if (system.actorId && !actors.some(a => a.id === system.actorId)) actorOptions.push({ id: system.actorId, name: "Linked actor unavailable", selected: true });
+    // Crow names from this village — used as datalist suggestions for the grave holder field.
+    const crowNames = Array.from(this.item.parent?.items ?? [])
+      .filter(i => i.type === VILLAGE_ENTRY_TYPE && i.system.kind === "crow")
+      .map(i => { const linked = i.system.actorId ? game.actors.get(i.system.actorId) : null; return linked?.visible ? linked.name : i.name; });
     return { ...context, item: this.item, system, editable: this.isEditable,
       kindLabel: VILLAGE_LABELS[system.kind], institution: system.kind === "institution", npc: system.kind === "npc",
       quest: system.kind === "quest", crow: system.kind === "crow", grave: system.kind === "grave", npcOptions, actorOptions,
-      statuses: Object.entries(VILLAGE_STATUSES[system.kind] ?? {}).map(([key, name]) => ({ key, name, selected: key === system.status })) };
+      statuses: Object.entries(VILLAGE_STATUSES[system.kind] ?? {}).map(([key, name]) => ({ key, name, selected: key === system.status })),
+      // Datalist suggestion arrays — each maps to a canonical list from the Character Booklet (or common usage).
+      // See village.mjs exports for the source of each list.
+      institutionCategories: INSTITUTION_CATALOG.map(c => c.name),
+      npcRoles: NPC_ROLES,
+      crowBenefits: CROW_BENEFITS,
+      cryptBoons: CRYPT_BOONS,
+      crowNames };
   }
 
   async _updateObject(event, formData) {

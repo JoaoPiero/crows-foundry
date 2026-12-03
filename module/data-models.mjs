@@ -32,6 +32,11 @@ export class CrowDataModel extends foundry.abstract.TypeDataModel {
       coins: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
       speed: new NumberField({ required: true, integer: true, min: 0, initial: 5 }),
       cruelty: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
+      // PT3 Effort pool: starts at 2, increases to 3 (L4), 4 (L7), 5 (L10+). Spent per option; recovered on rest.
+      effort: new SchemaField({
+        value: new NumberField({ required: true, integer: true, min: 0, initial: 2 }),
+        max: new NumberField({ required: true, integer: true, min: 0, initial: 2 })
+      }),
       tempAD: new NumberField({ required: true, integer: true, min: 0, initial: 0 }),
       miasmaEffects: new ArrayField(new SchemaField({
         id: new StringField({ required: true, initial: () => foundry.utils.randomID() }),

@@ -2,37 +2,37 @@ export const MIASMA_EFFECTS_TABLE = [
   {
     min: 1, max: 2,
     title: "Despondent",
-    firstEffect: "You become despondent. You only speak if spoken to first and give one-word responses until you exit the Miasma.",
-    secondEffect: "You have an edge on tests made to sneak or hide."
+    firstEffect: "You become despondent. If you make an Assist, participate in a group test, or take on a travel role, you take 1 P dam from the stress. This effect lasts until you no longer have cruelty.",
+    secondEffect: "You have an edge on tests made to sneak or hide, provided the test isn't a group test."
   },
   {
     min: 3, max: 4,
     title: "Ravenous and Greedy",
     firstEffect: "You become ravenous and greedy. You must eat at least 2 rations during a rest to get the benefits of a rest until you are out of the Miasma.",
-    secondEffect: "Your ravenous nature makes you good at finding food. You gain a +2 bonus on tests made related to the forage role."
+    secondEffect: "Your ravenous nature makes you good at finding food. You gain an edge on tests made related to the forage role."
   },
   {
     min: 5, max: 6,
     title: "Destructive Rage",
-    firstEffect: "You enter a destructive rage and destroy one mundane item randomly chosen by the Ref from your backpack.",
-    secondEffect: "Destroying something makes you feel good. You regain 3 Stamina or, if your Stamina is full, lose 1 wound."
+    firstEffect: "You enter a destructive rage and destroy one mundane item randomly chosen by the Ref from your backpack, or take 1 wound after punching a tree, wall, or other solid object.",
+    secondEffect: "Destroying something makes you feel good. You gain an edge on the next test you make."
   },
   {
     min: 7, max: 8,
-    title: "Deceitful",
-    firstEffect: "You become deceitful for the sake of it. You only communicate in lies and try to get away with it until you are out of the Miasma.",
-    secondEffect: "You lie even to yourself. Choose an expertise you do not have. You gain that expertise."
+    title: "Secretly Jealous",
+    firstEffect: "You become secretly jealous of another PC of the Ref's choice. If you provide them any help (gifted/loaned equipment, assists, test bonuses, magic, or other effects), you take 1d6 P dam. This effect lasts until you no longer have cruelty.",
+    secondEffect: "When the PC you are jealous of takes damage, you gain an edge on the next test you make."
   },
   {
     min: 9, max: 10,
     title: "Lazy",
-    firstEffect: "You become lazy. You refuse to have any travel role until you are out of the Miasma.",
+    firstEffect: "You become lazy. If you travel faster than a slow pace or move more than 2 squares during a combat turn, you take 1d6 P dam. This effect lasts until you are out of the Miasma.",
     secondEffect: "When you rest, you recover 2 wounds instead of 1."
   },
   {
     min: 11, max: 12,
     title: "Relish Violence",
-    firstEffect: "You relish violence. In combat, you must keep pursuing and fighting your foes until you can no longer sense them. This effect ends when you no longer have cruelty.",
+    firstEffect: "You relish violence. When you attack another creature, you must keep pursuing and fighting your foes until you can no longer sense them. This effect ends when you no longer have cruelty.",
     secondEffect: "Your relish in violence gives you a +1 damage bonus on weapon attacks."
   },
   {

@@ -49,7 +49,7 @@
         {{#if isRestStep}}<div class="travel-callout">
           {{#if hasRestEN}}<h2>Rest EN {{restEN}}</h2>{{#if isGM}}<button type="button" class="travel-roll-encounter">Roll rest encounter check</button>{{/if}}{{else}}<p>Set rest EN in the overview before rolling.</p>{{/if}}
           <p>Checks are recorded below. The Ref determines the encounter and any consequences.</p>
-        </div><p class="travel-footnote">Resolve food, rest activities, and recovery on character sheets. Resting in the Miasma does not restore expertise uses.</p>{{/if}}
+        </div><p class="travel-footnote">Resolve food, rest activities, and recovery on character sheets. Resting in the Miasma does not restore Effort.</p>{{/if}}
         {{#if showSheets}}
           {{#if isMiasmaStep}}<p>Open <strong>Lore & Notes → Miasma</strong> on a character sheet for resistance and effects.</p>{{/if}}
           {{#each members}}<div class="travel-member-row"><span>{{name}}{{#if ../isMiasmaStep}} · Cruelty {{cruelty}}{{/if}}</span>{{#if canOpen}}<button type="button" data-travel-actor="{{id}}">Open sheet</button>{{/if}}</div>{{/each}}
@@ -83,11 +83,35 @@
               {{#if ../canAdjustRole}}<button type="button" data-role-adjust="{{field}}" data-member="{{actorId}}" data-delta="1" aria-label="Increase {{name}} {{label}}">+</button>{{/if}}
             </div>{{/each}}
           </div>
-          <details class="travel-role-notes" data-role-notes="{{id}}" {{#if notesOpen}}open{{/if}}><summary>Optional roll & notes</summary>
-          {{#if canRecord}}<label>Result <input type="text" data-record="result" data-member="{{id}}" value="{{result}}" placeholder="Roll, tier, skipped, or any notation" aria-label="Result for {{name}}"></label><label>Outcome / ruling <textarea data-record="notes" data-member="{{id}}" rows="2" aria-label="Outcome for {{name}}">{{notes}}</textarea></label>{{else}}<p class="travel-prewrap">{{result}}</p><p class="travel-prewrap">{{notes}}</p>{{/if}}
+          <details class="travel-role-notes" data-role-notes="{{id}}" {{#if notesOpen}}open{{/if}}><summary>Task &amp; roll</summary>
+          {{#if canRecord}}
+            {{#if roleKey}}
+            <label>Task
+              <select data-record="task" data-member="{{id}}" aria-label="Task for {{name}}">
+                <option value="">— choose task —</option>
+                {{#each taskOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+              </select>
+            </label>
+            {{/if}}
+            {{#if hasRiskyTask}}
+            <label>Characteristic
+              <select data-record="char" data-member="{{id}}" aria-label="Characteristic for {{name}}">
+                {{#each charOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+              </select>
+            </label>
+            {{/if}}
+            <label>Manual result <input type="text" data-record="result" data-member="{{id}}" value="{{result}}" placeholder="Roll, tier, skipped, or any notation" aria-label="Result for {{name}}"></label>
+            <label>Outcome / ruling <textarea data-record="notes" data-member="{{id}}" rows="2" aria-label="Outcome for {{name}}">{{notes}}</textarea></label>
+          {{else}}<p class="travel-prewrap">{{result}}</p><p class="travel-prewrap">{{notes}}</p>{{/if}}
           </details>
         </article>{{/each}}
       </section>
+      {{#if isGM}}
+      <div class="travel-roll-actions" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--travel-border)">
+        <button type="button" class="travel-roll-tasks travel-primary"><i class="fas fa-dice"></i> Roll All Tasks in Order</button>
+        <p class="travel-footnote" style="margin:6px 0 0">Rolls risky tasks (Supporters → Guide → Scouts → Trackers) and posts results to chat.</p>
+      </div>
+      {{/if}}
       {{/if}}{{/if}}
       {{#if showTables}}
       <aside class="travel-context-tables" aria-label="Tables for this step">

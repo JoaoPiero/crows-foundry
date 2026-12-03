@@ -2,6 +2,160 @@
 @import url("travel-helper.css");
 
 /* ==========================================================================
+   COMBAT TRACKER — SIDE INITIATIVE PANEL
+   ========================================================================== */
+
+.crows-initiative-panel {
+  margin: 4px 2px 6px;
+  padding: 6px 8px;
+  background: rgba(10, 10, 20, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  color: #d1d5db;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.crows-initiative-panel button {
+  width: 100%;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  padding: 4px 8px;
+  height: auto;
+  line-height: 1.4;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #d1d5db;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.crows-initiative-panel button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.crows-roll-init-btn {
+  font-weight: 600;
+}
+
+.crows-awaiting {
+  text-align: center;
+  opacity: 0.6;
+  font-style: italic;
+}
+
+.crows-init-info {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.crows-roll-badge {
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 1px 6px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.crows-group-badge {
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  flex: 1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crows-group-badge.group-a {
+  background: rgba(74, 180, 74, 0.25);
+  border: 1px solid rgba(74, 180, 74, 0.4);
+  color: #86efac;
+}
+
+.crows-group-badge.group-b {
+  background: rgba(180, 60, 60, 0.25);
+  border: 1px solid rgba(180, 60, 60, 0.4);
+  color: #fca5a5;
+}
+
+.crows-phase-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 11px;
+  text-align: center;
+  gap: 1px;
+}
+
+.crows-phase-badge.fast {
+  background: rgba(74, 180, 74, 0.15);
+  border: 1px solid rgba(74, 180, 74, 0.35);
+  color: #86efac;
+}
+
+.crows-phase-badge.slow {
+  background: rgba(100, 150, 220, 0.15);
+  border: 1px solid rgba(100, 150, 220, 0.35);
+  color: #93c5fd;
+}
+
+.crows-turn-type {
+  font-weight: 400;
+  font-size: 10px;
+  opacity: 0.75;
+  font-style: italic;
+}
+
+/* Combatant highlights */
+.combatant.crows-active-group {
+  background: rgba(74, 180, 74, 0.08);
+  border-left: 2px solid rgba(74, 180, 74, 0.5);
+}
+
+.combatant.crows-inactive-group {
+  opacity: 0.65;
+}
+
+.combatant.crows-acted {
+  opacity: 0.42;
+}
+
+.combatant.crows-acted .token-name,
+.combatant.crows-acted .combatant-name {
+  color: #6b7280;
+  text-decoration: line-through;
+  text-decoration-color: rgba(107, 114, 128, 0.6);
+}
+
+.combatant.crows-acted .combatant-initiative::before {
+  content: "✓ ";
+  color: #34d399;
+  font-weight: bold;
+}
+
+/* Initiative chat card additions */
+.crows-phase-list {
+  margin: 6px 0 2px 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.crows-advance-phase-btn {
+  font-weight: 600 !important;
+}
+
+/* ==========================================================================
    GLOBAL SYSTEM THEME (MCDM CROWS GRIMDARK)
    ========================================================================== */
 .crows {
@@ -486,6 +640,23 @@
   font-weight: 800;
   color: #60a5fa;
 }
+
+/* Condition badges */
+.active-conditions { flex-wrap: wrap; gap: 4px; padding: 4px 0 2px; }
+.condition-badge {
+  display: flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 20px;
+  font-size: 0.75em; font-weight: bold;
+  background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4);
+}
+.condition-badge img { width: 16px; height: 16px; border: none; object-fit: contain; }
+.condition-badge.weakened   { background: rgba(234, 179, 8, 0.15); border-color: rgba(234, 179, 8, 0.4); }
+.condition-badge.slowed     { background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.4); }
+.condition-badge.frightened { background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.4); }
+.condition-badge.prone,
+.condition-badge.grabbed,
+.condition-badge.restrained { background: rgba(249, 115, 22, 0.15); border-color: rgba(249, 115, 22, 0.4); }
+.condition-badge.unconscious { background: rgba(107, 114, 128, 0.15); border-color: rgba(107, 114, 128, 0.4); }
 
 /* ==========================================================================
    NAVIGATION TABS
@@ -2243,6 +2414,7 @@
   cursor: pointer;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -2266,6 +2438,28 @@
   align-items: center;
   gap: 3px;
   flex-shrink: 0;
+}
+
+.expertise-trained-wrapper {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.expertise-trained-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  opacity: 0.75;
+  cursor: pointer;
+  user-select: none;
+}
+
+.expertise-trained-label input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
 }
 
 .btn-stepper {
@@ -2855,6 +3049,108 @@
 }
 
 /* ==========================================================================
+   CROWS DOOM TRACKER HUD
+   ========================================================================== */
+#crows-doom-tracker-layer {
+  position: fixed !important;
+  bottom: 120px;
+  right: 16px;
+  z-index: 70;
+  pointer-events: none;
+}
+
+.crows-doom-hud {
+  pointer-events: all;
+  background: linear-gradient(135deg, #1a0a0a, #2d0f0f);
+  border: 1px solid rgba(220, 38, 38, 0.6);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7), 0 0 12px rgba(220, 38, 38, 0.2);
+  color: #fee2e2;
+  font-family: 'Cinzel', serif;
+  min-width: 90px;
+  text-align: center;
+  user-select: none;
+}
+
+.doom-header {
+  background: rgba(220, 38, 38, 0.25);
+  border-bottom: 1px solid rgba(220, 38, 38, 0.4);
+  border-radius: 8px 8px 0 0;
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #fca5a5;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.doom-header:active { cursor: grabbing; }
+
+.doom-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.doom-value {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #ef4444;
+  text-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+  min-width: 2rem;
+  line-height: 1;
+}
+
+.doom-footer {
+  padding: 0 8px 6px;
+}
+
+.doom-footer .doom-reset {
+  width: 100%;
+  background: rgba(220, 38, 38, 0.15);
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  border-radius: 4px;
+  color: #fca5a5;
+  font-size: 0.65rem;
+  font-family: 'Inter', sans-serif;
+  letter-spacing: 0.04em;
+  padding: 3px 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.doom-footer .doom-reset:hover {
+  background: rgba(220, 38, 38, 0.3);
+}
+
+/* Doom spend panel */
+.doom-spend { position: relative; }
+.doom-spend-btn { width: 100%; font-size: 0.75em; padding: 2px 6px; }
+.doom-spend-panel {
+  display: none; position: absolute; bottom: 100%; left: 0; right: 0;
+  background: #1a1a2e; border: 1px solid #7f1d1d;
+  border-radius: 4px; z-index: 100; min-width: 180px;
+}
+.doom-spend-panel.open { display: block; }
+.doom-spend-option {
+  padding: 6px 10px; cursor: pointer; font-size: 0.8em;
+  display: flex; align-items: center; gap: 6px;
+  border-bottom: 1px solid rgba(127, 29, 29, 0.3);
+}
+.doom-spend-option:last-child { border-bottom: none; }
+.doom-spend-option:hover { background: rgba(239, 68, 68, 0.15); }
+.doom-spend-option .doom-cost {
+  margin-left: auto; background: #7f1d1d; padding: 1px 6px;
+  border-radius: 10px; font-weight: bold; font-size: 0.9em;
+}
+
+/* ==========================================================================
    CROWS HOURGLASS DUNGEON TURN HUD WIDGET
    ========================================================================== */
 #crows-dungeon-timer-layer,
@@ -3324,6 +3620,16 @@
   line-height: 1.5;
   margin: 4px 0;
 }
+
+.crows-condition-hint {
+  background: rgba(99, 165, 255, 0.1);
+  border-left: 3px solid #63a5ff;
+  padding: 6px 10px;
+  margin: 0 0 8px;
+  font-size: 0.85em;
+  border-radius: 0 4px 4px 0;
+}
+.crows-condition-hint strong { color: #63a5ff; }
 
 .crows-dialog-form .form-group {
   display: flex;
@@ -5917,3 +6223,277 @@ button.item-cast:active {
 .crows .npc-expertise-editor textarea { display: block; width: 100%; min-height: 70px; margin: 6px 0 12px; }
 .crows .npc-expertise-use-actions { display: flex; gap: 8px; margin: 10px 0; }
 .crows .npc-expertise-editor [data-error] { color: #fca5a5; }
+
+/* ==========================================================================
+   REST DIALOG (#crows-rest-dialog)
+   ========================================================================== */
+#crows-rest-dialog .window-content { background: #171b21; color: #e8e5de; padding: 16px; overflow-y: auto; }
+#crows-rest-dialog .crows-rest-form { display: flex; flex-direction: column; gap: 14px; }
+#crows-rest-dialog .rest-header-row { display: flex; align-items: center; gap: 10px; }
+#crows-rest-dialog .rest-hint { font-size: 11px; color: #a4a8ae; margin-left: 6px; }
+#crows-rest-dialog .rest-characters-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+#crows-rest-dialog .rest-characters-table th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #343b45; color: #a4a8ae; font-weight: 600; }
+#crows-rest-dialog .rest-characters-table td { padding: 7px 8px; border-bottom: 1px solid #252c35; vertical-align: middle; }
+#crows-rest-dialog .rest-characters-table tr:last-child td { border-bottom: 0; }
+#crows-rest-dialog .activity-select { width: 100%; font-size: 12px; color-scheme: dark; }
+#crows-rest-dialog .rest-footer { display: flex; align-items: flex-end; gap: 12px; border-top: 1px solid #343b45; padding-top: 12px; }
+#crows-rest-dialog .rest-note { flex: 1; font-size: 11px; color: #a4a8ae; margin: 0; }
+#crows-rest-dialog .rest-warn { color: #fbbf24; }
+#crows-rest-dialog .rest-empty { color: #a4a8ae; text-align: center; padding: 16px; }
+#crows-rest-dialog .rest-primary { background: #c4ab77; border: 1px solid #c4ab77; color: #171b21; font-weight: 700; padding: 8px 18px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+#crows-rest-dialog .rest-primary:hover { background: #dec594; }
+
+/* ==========================================================================
+   ITEM LIBRARY
+   ========================================================================== */
+
+#crows-item-library .window-content { padding: 0; overflow: hidden; }
+.crows-library .lib-layout { display: flex; flex-direction: column; height: 100%; background: #0d1117; color: #c9d1d9; font-family: 'Inter', sans-serif; }
+
+/* Toolbar */
+.crows-library .lib-toolbar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #161b22; border-bottom: 1px solid #30363d; flex-shrink: 0; }
+.crows-library .lib-search { flex: 1; background: #21262d; border: 1px solid #30363d; border-radius: 4px; color: #c9d1d9; padding: 4px 8px; font-size: 12px; }
+.crows-library .lib-search:focus { outline: none; border-color: #c4ab77; }
+.crows-library .lib-filters { display: flex; gap: 4px; flex-wrap: wrap; }
+.crows-library .lib-filter-btn { background: #21262d; border: 1px solid #30363d; border-radius: 4px; color: #8b949e; padding: 3px 8px; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.crows-library .lib-filter-btn:hover { border-color: #58a6ff; color: #c9d1d9; }
+.crows-library .lib-filter-btn.active { background: #c4ab77; border-color: #c4ab77; color: #0d1117; font-weight: 600; }
+
+/* Body */
+.crows-library .lib-body { display: flex; flex: 1; overflow: hidden; }
+
+/* List */
+.crows-library .lib-list { flex: 0 0 260px; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; border-right: 1px solid #30363d; background: #161b22; }
+.crows-library .lib-item { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 5px 10px; cursor: pointer; border-left: 2px solid transparent; }
+.crows-library .lib-item:hover { background: #21262d; }
+.crows-library .lib-item.selected { background: #2d333b; border-left-color: #c4ab77; }
+.crows-library .lib-item-name { font-size: 12px; color: #c9d1d9; }
+.crows-library .lib-item-meta { font-size: 10px; color: #6e7681; white-space: nowrap; }
+.crows-library .lib-empty { padding: 12px 10px; font-size: 12px; color: #6e7681; }
+
+/* Preview */
+.crows-library .lib-preview { flex: 1; padding: 12px 14px; overflow-y: auto; }
+.crows-library .lib-hint { color: #6e7681; font-size: 12px; margin: 20px 0 0; text-align: center; }
+.crows-library .lib-preview-title { font-size: 15px; font-weight: 600; color: #e6edf3; margin-bottom: 2px; }
+.crows-library .lib-preview-type { font-size: 11px; color: #c4ab77; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+.crows-library .lib-pfield { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; border-bottom: 1px solid #21262d; font-size: 12px; }
+.crows-library .lib-plabel { flex: 0 0 90px; color: #8b949e; font-size: 11px; }
+.crows-library .lib-pval { color: #c9d1d9; }
+.crows-library .lib-pdesc { margin: 8px 0 0; font-size: 11px; color: #8b949e; font-style: italic; }
+.crows-library .lib-pdesc-rich { margin: 8px 0 0; font-size: 12px; color: #c9d1d9; }
+.crows-library .lib-pdesc-rich p { margin: 4px 0; }
+.crows-library .lib-tier { font-size: 11px; padding: 3px 6px; margin-top: 4px; border-radius: 3px; }
+.crows-library .lib-tier.tier1 { background: #3d1f1f; color: #f97583; }
+.crows-library .lib-tier.tier2 { background: #1f2d1f; color: #85e89d; }
+.crows-library .lib-tier.tier3 { background: #1a2840; color: #79b8ff; }
+
+/* Footer */
+.crows-library .lib-footer { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; background: #161b22; border-top: 1px solid #30363d; flex-shrink: 0; }
+.crows-library .lib-count { font-size: 11px; color: #6e7681; }
+.crows-library .lib-add-btn { background: #c4ab77; border: 1px solid #c4ab77; color: #0d1117; font-weight: 700; padding: 5px 14px; border-radius: 4px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+.crows-library .lib-add-btn:hover:not(:disabled) { background: #dec594; }
+.crows-library .lib-add-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ==========================================================================
+   TRAIT SHOP
+   ========================================================================== */
+
+#crows-trait-shop .window-content { padding: 0; overflow: hidden; }
+.crows-trait-shop { display: flex; flex-direction: column; height: 100%; background: #0d1117; color: #c9d1d9; font-family: 'Inter', sans-serif; }
+
+/* Header */
+.crows-trait-shop .ts-header { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #161b22; border-bottom: 1px solid #30363d; flex-shrink: 0; }
+.crows-trait-shop .ts-xp-bar { display: flex; gap: 8px; align-items: baseline; flex: 1; }
+.crows-trait-shop .ts-xp-label { font-size: 13px; font-weight: 600; color: #c4ab77; }
+.crows-trait-shop .ts-xp-avail { font-size: 12px; color: #85e89d; font-weight: 600; }
+.crows-trait-shop .ts-xp-total { font-size: 11px; color: #6e7681; }
+.crows-trait-shop .ts-search { flex: 0 0 160px; background: #21262d; border: 1px solid #30363d; border-radius: 4px; color: #c9d1d9; padding: 4px 8px; font-size: 12px; }
+.crows-trait-shop .ts-search:focus { outline: none; border-color: #c4ab77; }
+
+/* Body */
+.crows-trait-shop .ts-body { display: flex; flex: 1; overflow: hidden; }
+
+/* Tree sidebar */
+.crows-trait-shop .ts-left { flex: 0 0 120px; background: #0d1117; border-right: 1px solid #21262d; overflow-y: auto; padding: 4px 0; }
+.crows-trait-shop .ts-trees { display: flex; flex-direction: column; }
+.crows-trait-shop .ts-tree-btn { background: none; border: none; border-left: 2px solid transparent; color: #8b949e; padding: 5px 10px; font-size: 11px; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crows-trait-shop .ts-tree-btn:hover { color: #c9d1d9; background: #161b22; }
+.crows-trait-shop .ts-tree-btn.active { color: #c4ab77; border-left-color: #c4ab77; background: #161b22; font-weight: 600; }
+
+/* Trait list */
+.crows-trait-shop .ts-center { flex: 0 0 220px; overflow-y: auto; border-right: 1px solid #21262d; background: #161b22; }
+.crows-trait-shop .ts-trait-row { padding: 5px 8px; cursor: pointer; border-left: 3px solid transparent; }
+.crows-trait-shop .ts-trait-row:hover { background: #21262d; }
+.crows-trait-shop .ts-trait-row.selected { background: #2d333b; border-left-color: #c4ab77; }
+.crows-trait-shop .ts-trait-row.status-owned { opacity: 0.6; }
+.crows-trait-shop .ts-trait-row.status-prereq { opacity: 0.5; }
+.crows-trait-shop .ts-trait-name { font-size: 12px; color: #c9d1d9; }
+.crows-trait-shop .ts-trait-row.status-owned .ts-trait-name { color: #85e89d; }
+.crows-trait-shop .ts-trait-row.status-prereq .ts-trait-name { color: #6e7681; }
+.crows-trait-shop .ts-trait-meta { display: flex; gap: 4px; margin-top: 2px; }
+.crows-trait-shop .ts-tree-tag { font-size: 10px; color: #6e7681; }
+.crows-trait-shop .ts-tier-tag { font-size: 10px; color: #6e7681; padding: 0 4px; background: #21262d; border-radius: 2px; }
+.crows-trait-shop .ts-cost { font-size: 10px; color: #c4ab77; margin-left: auto; }
+.crows-trait-shop .ts-empty { padding: 12px 10px; font-size: 12px; color: #6e7681; }
+
+/* Preview */
+.crows-trait-shop .ts-preview { flex: 1; padding: 12px 14px; overflow-y: auto; }
+.crows-trait-shop .ts-hint { color: #6e7681; font-size: 12px; text-align: center; margin-top: 20px; }
+.crows-trait-shop .ts-preview-name { font-size: 15px; font-weight: 600; color: #e6edf3; margin-bottom: 2px; }
+.crows-trait-shop .ts-preview-sub { font-size: 11px; color: #8b949e; margin-bottom: 8px; }
+.crows-trait-shop .ts-prereq { font-size: 11px; color: #85e89d; margin-bottom: 6px; }
+.crows-trait-shop .ts-prereq-fail { color: #f97583 !important; }
+.crows-trait-shop .ts-status-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-bottom: 10px; }
+.crows-trait-shop .ts-status-badge.status-owned    { background: #1f2d1f; color: #85e89d; }
+.crows-trait-shop .ts-status-badge.status-available{ background: #1a2840; color: #79b8ff; }
+.crows-trait-shop .ts-status-badge.status-poor     { background: #3d2a1a; color: #d1a054; }
+.crows-trait-shop .ts-status-badge.status-prereq   { background: #3d1f1f; color: #f97583; }
+.crows-trait-shop .ts-desc { font-size: 12px; color: #c9d1d9; margin: 8px 0 12px; }
+.crows-trait-shop .ts-desc p { margin: 4px 0; }
+.crows-trait-shop .ts-buy-btn { background: #c4ab77; border: 1px solid #c4ab77; color: #0d1117; font-weight: 700; padding: 6px 16px; border-radius: 4px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+.crows-trait-shop .ts-buy-btn:hover:not(:disabled) { background: #dec594; }
+.crows-trait-shop .ts-buy-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.crows-trait-shop .ts-legend { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; font-size: 11px; color: #8b949e; }
+.crows-trait-shop .ts-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.crows-trait-shop .ts-dot.status-owned    { background: #85e89d; }
+.crows-trait-shop .ts-dot.status-available{ background: #79b8ff; }
+.crows-trait-shop .ts-dot.status-poor     { background: #d1a054; }
+.crows-trait-shop .ts-dot.status-prereq   { background: #f97583; }
+
+/* Footer */
+.crows-trait-shop .ts-footer { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; background: #161b22; border-top: 1px solid #30363d; flex-shrink: 0; font-size: 11px; color: #6e7681; }
+
+/* ==========================================================================
+   BESTIARY
+   ========================================================================== */
+
+#crows-bestiary .window-content { padding: 0; overflow: hidden; }
+.crows-bestiary { display: flex; flex-direction: column; height: 100%; background: #0d1117; color: #c9d1d9; font-family: 'Inter', sans-serif; }
+
+/* Toolbar */
+.crows-bestiary .bst-toolbar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #161b22; border-bottom: 1px solid #30363d; flex-shrink: 0; }
+.crows-bestiary .bst-search { flex: 1; background: #21262d; border: 1px solid #30363d; border-radius: 4px; color: #c9d1d9; padding: 4px 8px; font-size: 12px; }
+.crows-bestiary .bst-search:focus { outline: none; border-color: #c4ab77; }
+.crows-bestiary .bst-filters { display: flex; gap: 4px; flex-wrap: wrap; }
+.crows-bestiary .bst-filter-btn { background: #21262d; border: 1px solid #30363d; border-radius: 4px; color: #8b949e; padding: 3px 8px; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.crows-bestiary .bst-filter-btn:hover { border-color: #58a6ff; color: #c9d1d9; }
+.crows-bestiary .bst-filter-btn.active { background: #c4ab77; border-color: #c4ab77; color: #0d1117; font-weight: 600; }
+
+/* Body */
+.crows-bestiary .bst-body { display: flex; flex: 1; overflow: hidden; }
+
+/* List */
+.crows-bestiary .bst-list { flex: 0 0 200px; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; border-right: 1px solid #30363d; background: #161b22; }
+.crows-bestiary .bst-monster-row { padding: 6px 10px; cursor: pointer; border-left: 2px solid transparent; }
+.crows-bestiary .bst-monster-row:hover { background: #21262d; }
+.crows-bestiary .bst-monster-row.selected { background: #2d333b; border-left-color: #c4ab77; }
+.crows-bestiary .bst-monster-name { font-size: 12px; color: #c9d1d9; font-weight: 500; }
+.crows-bestiary .bst-monster-meta { display: flex; gap: 6px; font-size: 10px; color: #6e7681; margin-top: 2px; }
+.crows-bestiary .bst-empty { padding: 12px 10px; font-size: 12px; color: #6e7681; }
+
+/* Preview */
+.crows-bestiary .bst-preview { flex: 1; padding: 12px 14px; overflow-y: auto; }
+.crows-bestiary .bst-hint { color: #6e7681; font-size: 12px; text-align: center; margin-top: 20px; }
+.crows-bestiary .bst-preview-title { font-size: 15px; font-weight: 600; color: #e6edf3; margin-bottom: 2px; }
+.crows-bestiary .bst-preview-type { font-size: 11px; color: #c4ab77; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+.crows-bestiary .bst-stat-block { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.crows-bestiary .bst-stat { display: flex; gap: 4px; align-items: baseline; background: #21262d; padding: 3px 8px; border-radius: 4px; }
+.crows-bestiary .bst-sl { font-size: 10px; color: #6e7681; }
+.crows-bestiary .bst-sv { font-size: 12px; color: #c9d1d9; font-weight: 600; }
+.crows-bestiary .bst-desc { font-size: 11px; color: #8b949e; font-style: italic; margin: 8px 0; }
+.crows-bestiary .bst-attacks-title { font-size: 11px; color: #6e7681; text-transform: uppercase; letter-spacing: 0.05em; margin: 8px 0 4px; }
+.crows-bestiary .bst-attack-row { padding: 4px 0; border-bottom: 1px solid #21262d; font-size: 11px; }
+.crows-bestiary .bst-attack-name { font-weight: 600; color: #c9d1d9; }
+.crows-bestiary .bst-attack-range { margin-left: 8px; color: #6e7681; }
+.crows-bestiary .bst-attack-tiers { display: flex; gap: 10px; margin-top: 2px; }
+.crows-bestiary .bst-attack-tiers .tier2 { color: #85e89d; }
+.crows-bestiary .bst-attack-tiers .tier3 { color: #79b8ff; }
+.crows-bestiary .bst-attack-row.trait .bst-attack-name { color: #d1a054; }
+.crows-bestiary .bst-actions { display: flex; gap: 8px; margin-top: 12px; }
+.crows-bestiary .bst-create-btn { background: #c4ab77; border: 1px solid #c4ab77; border-radius: 4px; color: #0d1117; padding: 5px 10px; cursor: pointer; font-size: 11px; font-weight: 700; }
+.crows-bestiary .bst-create-btn:hover { background: #dec594; }
+.crows-bestiary .bst-create-scene-btn { background: #21262d; border: 1px solid #30363d; border-radius: 4px; color: #c9d1d9; padding: 5px 10px; cursor: pointer; font-size: 11px; }
+.crows-bestiary .bst-create-scene-btn:hover { background: #2d333b; }
+
+/* Footer */
+.crows-bestiary .bst-footer { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; background: #161b22; border-top: 1px solid #30363d; flex-shrink: 0; }
+.crows-bestiary .bst-count { font-size: 11px; color: #6e7681; }
+
+/* ==========================================================================
+   ENCOUNTER TABLE RESULT
+   ========================================================================== */
+.enc-sub { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; font-size: 0.85rem; }
+.enc-sub-label { color: #8b949e; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.enc-sub-roll { font-size: 0.75rem; color: #6e7681; }
+.enc-sub-desc { font-size: 0.8rem; color: #c9d1d9; line-height: 1.4; padding: 4px 0 0 0; opacity: 0.9; }
+
+/* ==========================================================================
+   ORACLE — Ref Reference Tables Panel
+   ========================================================================== */
+
+#crows-oracle .window-content { padding: 0; overflow: hidden; }
+.crows-oracle { display: flex; flex-direction: column; height: 100%; background: #0d1117; color: #c9d1d9; font-family: 'Inter', sans-serif; }
+
+/* Category tabs */
+.crows-oracle .or-tabs { display: flex; gap: 2px; padding: 6px 8px; background: #161b22; border-bottom: 1px solid #30363d; flex-shrink: 0; }
+.crows-oracle .or-cat-btn { flex: 1; background: #21262d; border: 1px solid #30363d; border-radius: 4px; color: #8b949e; padding: 5px 4px; font-size: 11px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.crows-oracle .or-cat-btn i { font-size: 14px; }
+.crows-oracle .or-cat-btn span { font-size: 10px; white-space: nowrap; }
+.crows-oracle .or-cat-btn:hover { border-color: #a78bfa; color: #c9d1d9; }
+.crows-oracle .or-cat-btn.active { background: #1e1b2e; border-color: #a78bfa; color: #a78bfa; font-weight: 600; }
+
+/* Body layout */
+.crows-oracle .or-body { display: flex; flex: 1; overflow: hidden; }
+
+/* Table list (left column) */
+.crows-oracle .or-list { flex: 0 0 190px; overflow-y: auto; background: #161b22; border-right: 1px solid #21262d; padding: 4px 0; }
+.crows-oracle .or-table-row { padding: 6px 10px; cursor: pointer; border-left: 2px solid transparent; }
+.crows-oracle .or-table-row:hover { background: #21262d; }
+.crows-oracle .or-table-row.active { background: #2d333b; border-left-color: #a78bfa; }
+.crows-oracle .or-tname { font-size: 12px; color: #c9d1d9; font-weight: 500; }
+.crows-oracle .or-tmeta { font-size: 10px; color: #6e7681; margin-top: 1px; }
+
+/* Main panel */
+.crows-oracle .or-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* Table header */
+.crows-oracle .or-table-header { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #161b22; border-bottom: 1px solid #30363d; flex-shrink: 0; }
+.crows-oracle .or-table-info { flex: 1; }
+.crows-oracle .or-title { font-size: 13px; font-weight: 600; color: #e6edf3; }
+.crows-oracle .or-subtitle { font-size: 11px; color: #8b949e; margin-top: 1px; }
+.crows-oracle .or-roll-btn { background: linear-gradient(135deg, #6d28d9, #5b21b6); border: 1px solid #a78bfa; color: #f3e8ff; padding: 7px 14px; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.crows-oracle .or-roll-btn:hover { background: linear-gradient(135deg, #7c3aed, #6d28d9); }
+
+/* Current result */
+.crows-oracle .or-result { background: linear-gradient(135deg, #1e1b2e 0%, #130f1f 100%); border: 1px solid rgba(167,139,250,0.4); border-radius: 6px; margin: 10px 12px; padding: 10px 12px; flex-shrink: 0; }
+.crows-oracle .or-result-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.crows-oracle .or-result-roll { font-size: 11px; color: #a78bfa; font-weight: 600; }
+.crows-oracle .or-result-range { font-size: 10px; color: #6e7681; }
+.crows-oracle .or-result-text { font-size: 13px; color: #e2d9f3; line-height: 1.55; }
+.crows-oracle .or-result-actions { display: flex; gap: 6px; margin-top: 8px; }
+.crows-oracle .or-whisper-btn { background: #1e293b; border: 1px solid #334155; color: #94a3b8; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+.crows-oracle .or-whisper-btn:hover { border-color: #60a5fa; color: #93c5fd; }
+.crows-oracle .or-post-btn { background: #1e293b; border: 1px solid #334155; color: #94a3b8; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+.crows-oracle .or-post-btn:hover { border-color: #34d399; color: #6ee7b7; }
+
+/* Entry list (scrollable) */
+.crows-oracle .or-entries { flex: 1; overflow-y: auto; padding: 0 12px 12px; }
+.crows-oracle .or-entries-title { font-size: 10px; color: #6e7681; text-transform: uppercase; letter-spacing: 0.06em; padding: 8px 0 4px; border-top: 1px solid #21262d; margin-top: 4px; }
+.crows-oracle .or-entry { display: flex; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 11px; }
+.crows-oracle .or-entry:last-child { border-bottom: none; }
+.crows-oracle .or-entry-range { flex: 0 0 44px; color: #a78bfa; font-weight: 600; font-size: 10px; padding-top: 1px; white-space: nowrap; }
+.crows-oracle .or-entry-result { color: #c9d1d9; line-height: 1.4; }
+
+/* Empty state */
+.crows-oracle .or-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #6e7681; padding: 30px; text-align: center; flex: 1; }
+.crows-oracle .or-empty i { font-size: 2rem; opacity: 0.3; }
+.crows-oracle .or-empty p { font-size: 12px; margin: 0; }
+
+/* History column (far right) */
+.crows-oracle .or-history { flex: 0 0 170px; border-left: 1px solid #21262d; overflow-y: auto; background: #0d1117; }
+.crows-oracle .or-history-title { font-size: 10px; color: #6e7681; text-transform: uppercase; letter-spacing: 0.06em; padding: 8px 10px 4px; border-bottom: 1px solid #21262d; }
+.crows-oracle .or-hist-row { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.crows-oracle .or-hist-row:hover { background: #161b22; }
+.crows-oracle .or-hist-name { font-size: 10px; color: #a78bfa; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crows-oracle .or-hist-roll { font-size: 10px; color: #6e7681; }
+.crows-oracle .or-hist-result { font-size: 10px; color: #c9d1d9; margin-top: 2px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

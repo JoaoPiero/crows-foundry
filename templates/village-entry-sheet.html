@@ -3,7 +3,14 @@
   <div class="village-entry-fields">
     <label class="village-field">Status<select name="system.status">{{#each statuses}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
     {{#if institution}}
-    <label class="village-field">Institution type<input name="system.category" value="{{system.category}}"></label>
+    {{!-- Institution type uses a datalist of the 13 canonical catalog names (village.mjs INSTITUTION_CATALOG).
+         Matching the catalog name exactly is required for the next-level cost display on the village sheet. --}}
+    <label class="village-field">Institution type
+      <input name="system.category" value="{{system.category}}" list="institution-category-list" placeholder="Alchemist, Blacksmith…">
+      <datalist id="institution-category-list">
+        {{#each institutionCategories}}<option value="{{this}}">{{/each}}
+      </datalist>
+    </label>
     <div class="village-grid"><label>Level<input type="number" name="system.level" value="{{system.level}}" min="1" max="6" data-dtype="Number"></label><label>Maximum level<input type="number" name="system.maxLevel" value="{{system.maxLevel}}" min="1" max="6" data-dtype="Number"></label></div>
     <div class="village-grid"><label>Pending level (0 = none)<input type="number" name="system.pendingLevel" value="{{system.pendingLevel}}" min="0" max="6" data-dtype="Number"></label><label>Available in cycle<input type="number" name="system.readyCycle" value="{{system.readyCycle}}" min="0" data-dtype="Number"></label></div>
     <label class="village-field">Steward (village NPC)<select name="system.npcId"><option value="">None / use name below</option>{{#each npcOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
@@ -11,13 +18,25 @@
     <label class="village-field">Services<textarea name="system.services" rows="5">{{system.services}}</textarea></label>
     {{/if}}
     {{#if npc}}
-    <label class="village-field">Role<input name="system.role" value="{{system.role}}"></label>
+    {{!-- NPC roles: a datalist of common suggestions (village.mjs NPC_ROLES). Not a closed list — any value is valid. --}}
+    <label class="village-field">Role
+      <input name="system.role" value="{{system.role}}" list="npc-role-list" placeholder="Merchant, Guard, Artisan…">
+      <datalist id="npc-role-list">
+        {{#each npcRoles}}<option value="{{this}}">{{/each}}
+      </datalist>
+    </label>
     <label class="village-field">Linked actor (optional)<select name="system.actorId"><option value="">None</option>{{#each actorOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
     {{/if}}
     {{#if crow}}
     <label class="village-field">NPC connection's name<input name="system.npcName" value="{{system.npcName}}"></label>
     <label class="village-field">Relationship<textarea name="system.relationship" rows="5">{{system.relationship}}</textarea></label>
-    <label class="village-field">Connection benefit<input name="system.benefit" value="{{system.benefit}}"></label>
+    {{!-- Connection benefit: datalist of the 10 canonical types from Character Booklet p.49 (village.mjs CROW_BENEFITS). --}}
+    <label class="village-field">Connection benefit
+      <input name="system.benefit" value="{{system.benefit}}" list="crow-benefit-list" placeholder="Animal Lover, Caretaker…">
+      <datalist id="crow-benefit-list">
+        {{#each crowBenefits}}<option value="{{this}}">{{/each}}
+      </datalist>
+    </label>
     <label class="village-field">Benefit description<textarea name="system.benefitDescription" rows="5">{{system.benefitDescription}}</textarea></label>
     {{/if}}
     {{#if quest}}
@@ -27,8 +46,20 @@
     {{/if}}
     {{#if grave}}
     <p class="village-muted">See the Character Book, page 51. Enter your own boon and tracking notes below.</p>
-    <label class="village-field">Boon<input name="system.cryptBoon" value="{{system.cryptBoon}}" placeholder="Your boon name"></label>
-    <label class="village-field">Holder<input name="system.boonHolderName" value="{{system.boonHolderName}}" placeholder="Crow's name"></label>
+    {{!-- Crypt boon: datalist of the 10 canonical boons from Character Booklet p.51 (village.mjs CRYPT_BOONS). --}}
+    <label class="village-field">Boon
+      <input name="system.cryptBoon" value="{{system.cryptBoon}}" list="crypt-boon-list" placeholder="Cooperation, Fury, Vitality…">
+      <datalist id="crypt-boon-list">
+        {{#each cryptBoons}}<option value="{{this}}">{{/each}}
+      </datalist>
+    </label>
+    {{!-- Boon holder: datalist of Crow names currently recorded in this village. --}}
+    <label class="village-field">Holder
+      <input name="system.boonHolderName" value="{{system.boonHolderName}}" list="crow-name-list" placeholder="Crow's name">
+      <datalist id="crow-name-list">
+        {{#each crowNames}}<option value="{{this}}">{{/each}}
+      </datalist>
+    </label>
     <div class="village-grid"><label>Last granted cycle (0 = unrecorded)<input type="number" name="system.boonCycle" value="{{system.boonCycle}}" min="0" data-dtype="Number"></label><label>Uses remaining<input type="number" name="system.boonUses" value="{{system.boonUses}}" min="0" data-dtype="Number"></label></div>
     {{/if}}
     <label class="village-field">Notes<textarea name="system.description" rows="7">{{system.description}}</textarea></label>

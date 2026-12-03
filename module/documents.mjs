@@ -97,6 +97,11 @@ export class CrowsActor extends Actor {
     if (this.type === "crow") {
       Object.assign(system, woundStats(this));
       system.derivedSpeed = Math.max(0, Number(system.speed ?? 5) - system.speedPenalty);
+      // PT3 condition speed modifiers (reads Foundry's native actor.statuses Set)
+      if (this.statuses?.has("slowed"))                                      system.derivedSpeed = Math.max(0, system.derivedSpeed - 2);
+      if (this.statuses?.has("prone"))                                       system.derivedSpeed = Math.max(0, system.derivedSpeed - 1);
+      if (this.statuses?.has("restrained") || this.statuses?.has("grabbed") || this.statuses?.has("unconscious")) system.derivedSpeed = 0;
+      system.isWeakened = this.statuses?.has("weakened") ?? false;
       system.availableXP = Math.max(0, (system.totalXP || 0) - (system.spentXP || 0));
       system.xpOverspent = (system.spentXP || 0) > (system.totalXP || 0);
 
@@ -118,41 +123,28 @@ export class CrowsActor extends Actor {
   }
 
   /**
-   * Spends 1 use of the specified expertise
-   * @param {string} key - Expertise key (e.g., 'alchemy', 'athletics')
+   * PT3: expertise is trained (max >= 1) or untrained (max = 0); applying one costs 1 Effort.
+   * @param {string} key
    * @returns {Promise<{success: boolean, remaining: number, max: number}>}
    */
   async spendExpertise(key) {
     if (this.type !== "crow") return { success: false, remaining: 0, max: 0 };
-    const exp = this.system.expertises?.[key];
-    if (!exp) return { success: false, remaining: 0, max: 0 };
-
-    if (exp.value <= 0) {
-      ui.notifications.warn(`No uses remaining for ${key.capitalize()}!`);
-      return { success: false, remaining: 0, max: exp.max };
-    }
-
-    const newValue = exp.value - 1;
-    await this.update({ [`system.expertises.${key}.value`]: newValue });
-    return { success: true, remaining: newValue, max: exp.max };
-  }
-
-  /**
-   * Recovers all uses of all expertises back to their maximums (Rest action)
-   * @returns {Promise<void>}
-   */
-  async recoverAllExpertises() {
-    if (this.type !== "crow") return;
-    const updates = {};
-    const expertises = this.system.expertises || {};
-    for (const [key, exp] of Object.entries(expertises)) {
-      if (exp && typeof exp === "object" && exp.max > 0) {
-        updates[`system.expertises.${key}.value`] = exp.max;
+    // PT3: key may be null (crow just spends Effort; no expertise pool needed)
+    if (key != null) {
+      const exp = this.system.expertises?.[key];
+      if (!exp || Number(exp.max) < 1) {
+        ui.notifications.warn(`${key} is not a trained expertise.`);
+        return { success: false, remaining: 0, max: 0 };
       }
     }
-    if (Object.keys(updates).length > 0) {
-      await this.update(updates);
+    const effort = this.system.effort;
+    if (!effort || Number(effort.value) <= 0) {
+      ui.notifications.warn("No Effort remaining!");
+      return { success: false, remaining: 0, max: effort?.max ?? 0 };
     }
+    const newEffort = Number(effort.value) - 1;
+    await this.update({ "system.effort.value": newEffort });
+    return { success: true, remaining: newEffort, max: effort.max };
   }
 
   /**

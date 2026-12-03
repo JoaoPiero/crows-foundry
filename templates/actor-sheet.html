@@ -78,6 +78,23 @@
           </div>
         </div>
 
+        <!-- Effort (PT3 pool: spend on expertise tiers and trait powers; recover on rest) -->
+        <div class="resource-card effort {{#if (eq system.effort.value 0)}}depleted{{/if}}"
+          title="Effort pool (PT3): spend 1 point on expertise tier improvements or trait powers. Max increases with level (L1-3=2, L4-6=3, L7-9=4, L10+=5). Recover all on rest.">
+          <div class="resource-header flexrow">
+            <label class="resource-label"><i class="fas fa-bolt"></i> Effort</label>
+            <a class="effort-recover-all" title="Recover all Effort (Rest)"><i class="fas fa-bed"></i></a>
+          </div>
+          <div class="resource-content flexrow flex-center">
+            <button type="button" class="effort-qty-minus btn-stepper-mini" title="Spend 1 Effort">-</button>
+            <span class="stat-highlight effort-val">{{system.effort.value}}</span>
+            <span class="effort-sep">/</span>
+            <input type="number" name="system.effort.max" value="{{system.effort.max}}" min="0" max="5" step="1"
+              data-dtype="Number" class="effort-max-input" title="Max Effort — edit to adjust for level" />
+            <button type="button" class="effort-qty-plus btn-stepper-mini" title="Recover 1 Effort">+</button>
+          </div>
+        </div>
+
         <!-- Cruelty (Miasma Corruption) -->
         <div
           class="resource-card cruelty {{#if (gte system.cruelty 13)}}corrupted{{else if (gt system.cruelty 0)}}active{{/if}}"
@@ -119,6 +136,16 @@
             data-dtype="Number" />
         </div>
       </div>
+      {{#if hasActiveConditions}}
+      <div class="active-conditions flexrow">
+        {{#each activeConditions}}
+        <div class="condition-badge {{id}}" title="{{name}}: {{description}}">
+          <img src="{{img}}" alt="{{name}}" />
+          <span class="condition-name">{{name}}</span>
+        </div>
+        {{/each}}
+      </div>
+      {{/if}}
     </div>
   </header>
 
@@ -708,13 +735,8 @@
       <div class="expertises-top-bar flexrow">
         <div class="expertises-title-block flexcol">
           <h3><i class="fas fa-feather-alt"></i> Expertises</h3>
-          <span class="expertises-hint">Spend 1 use after making a test to improve the result by one tier (max Tier 3).
-            Regain all uses on rest.</span>
+          <span class="expertises-hint">After a test, spend 1 Effort to improve the result by one tier (max Tier 3). Check a box to mark an expertise as trained.</span>
         </div>
-        <button type="button" class="expertises-recover-all rest-btn"
-          title="Regain all uses for all trained expertises">
-          <i class="fas fa-bed"></i> Rest (Recover Uses)
-        </button>
       </div>
 
       <!-- General Expertises -->
@@ -725,35 +747,28 @@
         </div>
         <div class="expertises-grid">
           {{#each expertisesList.general}}
-          <div class="expertise-card flexrow {{#if this.hasUses}}trained{{else}}untrained{{/if}}"
+          <div class="expertise-card flexrow {{#if this.isTrained}}trained{{else}}untrained{{/if}}"
             data-expertise="{{this.key}}">
             <div class="expertise-main flexcol">
               <div class="expertise-title-row flexrow">
                 <span class="expertise-name">
                   <i class="fas fa-bookmark"></i> {{this.label}}
                 </span>
-                {{#if this.hasUses}}
+                {{#if this.isTrained}}
                 <button type="button" class="expertise-spend btn-spend" data-expertise="{{this.key}}"
-                  title="Spend 1 Use (+1 Tier to a test)" {{#unless this.canSpend}}disabled{{/unless}}>
-                  <i class="fas fa-arrow-alt-circle-up"></i> Spend Use
+                  title="Spend 1 Effort (+1 Tier to a test)">
+                  <i class="fas fa-arrow-alt-circle-up"></i> Spend Effort
                 </button>
                 {{/if}}
               </div>
               <span class="expertise-hint-text">{{this.hint}}</span>
             </div>
-
-            <div class="expertise-uses-wrapper flexrow">
-              <button type="button" class="expertise-qty-minus btn-stepper" data-expertise="{{this.key}}"
-                title="Decrease remaining uses" {{#unless this.canSpend}}disabled{{/unless}}>-</button>
-              <div class="expertise-inputs flexrow">
-                <input class="expertise-val-input" type="text" name="system.expertises.{{this.key}}.value"
-                  value="{{this.value}}" data-dtype="Number" title="Remaining Uses" />
-                <span class="expertise-sep">/</span>
-                <input class="expertise-max-input" type="text" name="system.expertises.{{this.key}}.max"
-                  value="{{this.max}}" data-dtype="Number" title="Max Uses (Trained)" />
-              </div>
-              <button type="button" class="expertise-qty-plus btn-stepper" data-expertise="{{this.key}}"
-                title="Increase remaining uses">+</button>
+            <div class="expertise-trained-wrapper">
+              <label class="expertise-trained-label" title="Mark as trained">
+                <input type="checkbox" class="expertise-trained-check" data-expertise="{{this.key}}"
+                  {{checked this.isTrained}}>
+                Trained
+              </label>
             </div>
           </div>
           {{/each}}
@@ -768,35 +783,28 @@
         </div>
         <div class="expertises-grid">
           {{#each expertisesList.spellcasting}}
-          <div class="expertise-card flexrow {{#if this.hasUses}}trained{{else}}untrained{{/if}}"
+          <div class="expertise-card flexrow {{#if this.isTrained}}trained{{else}}untrained{{/if}}"
             data-expertise="{{this.key}}">
             <div class="expertise-main flexcol">
               <div class="expertise-title-row flexrow">
                 <span class="expertise-name">
                   <i class="fas fa-bookmark"></i> {{this.label}}
                 </span>
-                {{#if this.hasUses}}
+                {{#if this.isTrained}}
                 <button type="button" class="expertise-spend btn-spend" data-expertise="{{this.key}}"
-                  title="Spend 1 Use (+1 Tier to a casting)" {{#unless this.canSpend}}disabled{{/unless}}>
-                  <i class="fas fa-arrow-alt-circle-up"></i> Spend Use
+                  title="Spend 1 Effort (+1 Tier to a casting)">
+                  <i class="fas fa-arrow-alt-circle-up"></i> Spend Effort
                 </button>
                 {{/if}}
               </div>
               <span class="expertise-hint-text">{{this.hint}}</span>
             </div>
-
-            <div class="expertise-uses-wrapper flexrow">
-              <button type="button" class="expertise-qty-minus btn-stepper" data-expertise="{{this.key}}"
-                title="Decrease remaining uses" {{#unless this.canSpend}}disabled{{/unless}}>-</button>
-              <div class="expertise-inputs flexrow">
-                <input class="expertise-val-input" type="text" name="system.expertises.{{this.key}}.value"
-                  value="{{this.value}}" data-dtype="Number" title="Remaining Uses" />
-                <span class="expertise-sep">/</span>
-                <input class="expertise-max-input" type="text" name="system.expertises.{{this.key}}.max"
-                  value="{{this.max}}" data-dtype="Number" title="Max Uses (Trained)" />
-              </div>
-              <button type="button" class="expertise-qty-plus btn-stepper" data-expertise="{{this.key}}"
-                title="Increase remaining uses">+</button>
+            <div class="expertise-trained-wrapper">
+              <label class="expertise-trained-label" title="Mark as trained">
+                <input type="checkbox" class="expertise-trained-check" data-expertise="{{this.key}}"
+                  {{checked this.isTrained}}>
+                Trained
+              </label>
             </div>
           </div>
           {{/each}}
@@ -811,35 +819,28 @@
         </div>
         <div class="expertises-grid">
           {{#each expertisesList.weapon}}
-          <div class="expertise-card flexrow {{#if this.hasUses}}trained{{else}}untrained{{/if}}"
+          <div class="expertise-card flexrow {{#if this.isTrained}}trained{{else}}untrained{{/if}}"
             data-expertise="{{this.key}}">
             <div class="expertise-main flexcol">
               <div class="expertise-title-row flexrow">
                 <span class="expertise-name">
                   <i class="fas fa-bookmark"></i> {{this.label}}
                 </span>
-                {{#if this.hasUses}}
+                {{#if this.isTrained}}
                 <button type="button" class="expertise-spend btn-spend" data-expertise="{{this.key}}"
-                  title="Spend 1 Use (+1 Tier to an attack)" {{#unless this.canSpend}}disabled{{/unless}}>
-                  <i class="fas fa-arrow-alt-circle-up"></i> Spend Use
+                  title="Spend 1 Effort (+1 Tier to an attack)">
+                  <i class="fas fa-arrow-alt-circle-up"></i> Spend Effort
                 </button>
                 {{/if}}
               </div>
               <span class="expertise-hint-text">{{this.hint}}</span>
             </div>
-
-            <div class="expertise-uses-wrapper flexrow">
-              <button type="button" class="expertise-qty-minus btn-stepper" data-expertise="{{this.key}}"
-                title="Decrease remaining uses" {{#unless this.canSpend}}disabled{{/unless}}>-</button>
-              <div class="expertise-inputs flexrow">
-                <input class="expertise-val-input" type="text" name="system.expertises.{{this.key}}.value"
-                  value="{{this.value}}" data-dtype="Number" title="Remaining Uses" />
-                <span class="expertise-sep">/</span>
-                <input class="expertise-max-input" type="text" name="system.expertises.{{this.key}}.max"
-                  value="{{this.max}}" data-dtype="Number" title="Max Uses (Trained)" />
-              </div>
-              <button type="button" class="expertise-qty-plus btn-stepper" data-expertise="{{this.key}}"
-                title="Increase remaining uses">+</button>
+            <div class="expertise-trained-wrapper">
+              <label class="expertise-trained-label" title="Mark as trained">
+                <input type="checkbox" class="expertise-trained-check" data-expertise="{{this.key}}"
+                  {{checked this.isTrained}}>
+                Trained
+              </label>
             </div>
           </div>
           {{/each}}

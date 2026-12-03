@@ -1,5 +1,6 @@
 import { VILLAGE_ENTRY_TYPE, VILLAGE_LABELS, VILLAGE_STATUSES, escapeVillageText, newVillageEntry,
-  startingInstitutions, villageEntries, salePercentage, addCrowToVillage, rollVillageEvent, crowVillageEntry } from "../village.mjs";
+  startingInstitutions, villageEntries, salePercentage, addCrowToVillage, rollVillageEvent, crowVillageEntry,
+  INSTITUTION_CATALOG } from "../village.mjs";
 import { claimBoon } from "../boons.mjs";
 import { CrowsLoot } from "../loot.mjs";
 
@@ -35,6 +36,14 @@ export class CrowsVillageSheet extends ActorSheet {
         ready: !!s.pendingLevel && s.readyCycle > 0 && s.readyCycle <= system.cycle };
     };
     const institutions = await Promise.all(groups.institution.map(view));
+    for (const inst of institutions) {
+      const cat = INSTITUTION_CATALOG.find(c => c.name === (inst.system.category || inst.name));
+      if (cat && inst.system.level < cat.maxLevel) {
+        inst.nextLevel = inst.system.level + 1;
+        inst.nextLevelCost = cat.levelCosts[inst.system.level - 1]?.toLocaleString() ?? "?";
+      }
+      if (cat) inst.foundingCost = cat.foundingCost.toLocaleString();
+    }
     const crows = await Promise.all(groups.crow.map(view));
     const npcs = await Promise.all(groups.npc.map(view));
     const connections = crows.filter(c => c.system.npcName.trim()).map(c => ({ ...c, crowName: c.displayName,
@@ -117,6 +126,7 @@ export class CrowsVillageSheet extends ActorSheet {
         await this.actor.deleteEmbeddedDocuments("Item", [item.id]);
       } else if (action === "add") {
         if (kind === "crow") return await this._chooseCrow();
+        if (kind === "institution") return this._foundInstitution();
         const [created] = await this.actor.createEmbeddedDocuments("Item", [newVillageEntry(kind)]);
         created?.sheet.render(true);
       } else if (action === "set-home" && item?.system.kind === "crow") {
@@ -144,6 +154,33 @@ export class CrowsVillageSheet extends ActorSheet {
           ...(s.status === "planned" ? { "system.status": "active" } : {}) });
       } else if (action === "event") await rollVillageEvent(this.actor);
     } finally { this._busy = false; }
+  }
+
+  async _foundInstitution() {
+    const existing = new Set(villageEntries(this.actor.items).institution
+      .map(i => (i.system.category || i.name).trim().toLowerCase()));
+    const available = INSTITUTION_CATALOG.filter(c => !existing.has(c.name.toLowerCase()));
+    return Dialog.prompt({ title: "Found Institution", label: "Found",
+      content: `<form><div class="form-group"><label>Institution
+        <select name="institutionName">
+          ${available.map(c => `<option value="${escapeVillageText(c.name)}">${escapeVillageText(c.name)} — ${c.foundingCost.toLocaleString()} gc (max level ${c.maxLevel})</option>`).join("")}
+          <option value="">— Custom institution —</option>
+        </select></label></div></form>`,
+      callback: async html => {
+        const name = html.find("[name=institutionName]").val();
+        if (!name) {
+          const [created] = await this.actor.createEmbeddedDocuments("Item", [newVillageEntry("institution")]);
+          created?.sheet.render(true);
+          return;
+        }
+        const cat = INSTITUTION_CATALOG.find(c => c.name === name);
+        if (!cat) return;
+        const data = newVillageEntry("institution", name);
+        Object.assign(data.system, { category: name, level: 1, maxLevel: cat.maxLevel, services: cat.services });
+        const [created] = await this.actor.createEmbeddedDocuments("Item", [data]);
+        created?.sheet.render(true);
+      }
+    });
   }
 
   async _chooseCrow() {

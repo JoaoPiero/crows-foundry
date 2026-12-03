@@ -13,7 +13,8 @@ export function formatDamage(value) {
 
 export function createRollState(actor, data) {
   return { version: 1, actorUuid: actor.uuid, actorName: actor.name,
-    expertiseAllowed: actor.type === "crow" || (actor.type === "monster" && !!actor.system?.customExpertises?.length), revision: 0, actions: {},
+    expertiseAllowed: actor.type === "crow" || (actor.type === "monster" && !!actor.system?.customExpertises?.length),
+    effortMode: actor.type === "crow", revision: 0, actions: {},
     targets: Array.from(game.user.targets ?? []).filter(t => t.actor).map(t => ({
       uuid: t.document?.uuid ?? t.uuid, name: t.name
     })), ...data };
@@ -25,7 +26,9 @@ export function getRollState(message) { return message.getFlag(CHAT_SCOPE, "roll
 export function renderUndoExpertise(state) {
   if (!state?.expertise || state.actions?.expertise?.status !== "applied"
     || Object.values(state.actions).some(action => ["pending", "needs review"].includes(action.status))) return "";
-  return '<button type="button" class="crows-state-action crows-action-expertise" data-action="undo-expertise" title="Restore the original tier and refund one expertise use">Undo Expertise (Ref/GM)</button>';
+  const undoLabel = state.effortMode ? "Undo Effort Spend (Ref/GM)" : "Undo Expertise (Ref/GM)";
+  const undoTitle = state.effortMode ? "Restore the original tier and refund 1 Effort" : "Restore the original tier and refund one expertise use";
+  return `<button type="button" class="crows-state-action crows-action-expertise" data-action="undo-expertise" title="${undoTitle}">${undoLabel}</button>`;
 }
 
 export function renderReviewActions(state) {
@@ -39,7 +42,7 @@ export function renderRollState(state) {
   const busy = Object.values(state.actions).some(action => action.status !== "cancelled");
   let actions = "";
   if (state.kind !== "miasma" && state.expertiseAllowed && !state.isDoom && state.tier < 3 && !state.expertise && !busy) {
-    actions += '<button type="button" class="crows-state-action crows-action-expertise" data-action="expertise">Apply Expertise (+1 Tier)</button>';
+    actions += `<button type="button" class="crows-state-action crows-action-expertise" data-action="expertise">${state.effortMode ? "Spend Effort (+1 Tier)" : "Apply Expertise (+1 Tier)"}</button>`;
   }
   if (outcome.numericDamage > 0) {
     for (const [index, target] of (state.targets.length ? state.targets : [null]).entries()) {
@@ -62,7 +65,7 @@ export function renderRollState(state) {
     ${outcome.damageDesc ? `<div class="damage-block">${formatDamage(outcome.damageDesc)}</div>` : ""}
     ${spellReminder ? `<p class="spell-reminder">${escapeHTML(spellReminder)}</p>` : ""}
     ${state.meta ? `<div class="weapon-meta">${escapeHTML(state.meta)}</div>` : ""}
-    ${state.expertise ? `<div class="expertise-applied-tag">${escapeHTML(state.expertise.label)} applied (+1 Tier)</div>` : ""}
+    ${state.expertise ? `<div class="expertise-applied-tag">${escapeHTML(state.expertise.label)} ${state.effortMode ? "spent" : "applied"} (+1 Tier)</div>` : ""}
     ${state.reviews?.length ? `<p>Ref reviewed ${state.reviews.length} uncertain action(s). Latest: ${escapeHTML(state.reviews.at(-1).resolution)}${state.reviews.at(-1).note ? ` — ${escapeHTML(state.reviews.at(-1).note)}` : ""}. Actor resources were corrected manually.</p>` : ""}
     ${state.expertiseUndone && Object.entries(state.actions).some(([key, action]) => key.startsWith("damage:") && action.status === "applied")
       ? '<p>Expertise was undone. Previously applied damage is unchanged; the Ref/GM must check and correct it manually.</p>' : ""}

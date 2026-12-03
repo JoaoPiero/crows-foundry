@@ -1,6 +1,6 @@
 import { renderCircumstanceSelector } from "./roll-dialog.mjs";
 import { createRollState, rollFlags, renderRollState } from "./chat-state.mjs";
-import { rollPowerRoll } from "./power-roll.mjs";
+import { rollPowerRoll, weakenedPenalty } from "./power-roll.mjs";
 import { weaponDamage } from "./damage.mjs";
 
 /** Damage comes from the item text, never from a fallback label such as "Tier 2 Damage". */
@@ -32,12 +32,41 @@ export function renderDamageButtons(amount, targets = []) {
     </button>`).join("");
 }
 
+/**
+ * Checks the primary targeted token for conditions that affect the attacker's circumstance.
+ * Returns { circumstance, html } where html is an optional hint paragraph.
+ * rangeStr examples: "Melee 1", "Ranged 10", "Melee 1-2"
+ */
+function getTargetConditionHints(rangeStr, targets) {
+  const targetList = [...(targets ?? [])];
+  if (!targetList.length) return { circumstance: "standard", html: "" };
+  const target = targetList[0];
+  const statuses = target.actor?.statuses ?? new Set();
+  const isProne = statuses.has("prone") || statuses.has("unconscious");
+  if (!isProne) return { circumstance: "standard", html: "" };
+  const isMelee = /^melee/i.test(rangeStr ?? "");
+  const isRanged = /^ranged/i.test(rangeStr ?? "");
+  if (isMelee) return {
+    circumstance: "edge",
+    html: `<p class="crows-condition-hint"><i class="fas fa-angle-double-up"></i> <strong>${escapeHTML(target.name)}</strong> is prone — melee gains <strong>Edge</strong>.</p>`
+  };
+  if (isRanged) return {
+    circumstance: "bane",
+    html: `<p class="crows-condition-hint"><i class="fas fa-angle-double-down"></i> <strong>${escapeHTML(target.name)}</strong> is prone — ranged gains <strong>Bane</strong>.</p>`
+  };
+  return { circumstance: "standard", html: "" };
+}
+
 /** Shared weapon dialog and chat publication for Crow and monster equipment. */
 export function showWeaponAttackDialog(actor, item, { validate = () => true } = {}) {
   if (!item?.system.isWeapon) return;
   const chars = actor.system.characteristics || { strength: 0, agility: 0, mind: 0 };
+  const { circumstance: suggested, html: conditionHint } = getTargetConditionHints(
+    item.system.weapon?.range, game.user?.targets
+  );
   const content = `
     <form class="crows-dialog-form">
+      ${conditionHint}
       <div class="form-group">
         <label for="attack-char"><i class="fas fa-bullseye"></i> Characteristic</label>
         <select id="attack-char">
@@ -46,7 +75,7 @@ export function showWeaponAttackDialog(actor, item, { validate = () => true } = 
           <option value="mind">Mind (${chars.mind >= 0 ? '+' : ''}${chars.mind})</option>
         </select>
       </div>
-      ${renderCircumstanceSelector()}
+      ${renderCircumstanceSelector(suggested)}
       <div class="form-group">
         <label for="attack-mod"><i class="fas fa-sliders-h"></i> Situational Modifier</label>
         <input type="number" id="attack-mod" value="0" />
@@ -69,7 +98,7 @@ export function showWeaponAttackDialog(actor, item, { validate = () => true } = 
           const sitMod = parseInt(html.find("#attack-mod").val(), 10) || 0;
 
           const { roll, total, tier, isCrit, isDoom } =
-            await rollPowerRoll({ modifier: charBonus + sitMod, circumstance });
+            await rollPowerRoll({ modifier: charBonus + sitMod + weakenedPenalty(actor), circumstance, actor, charKey });
 
           const state = createRollState(actor, {
             kind: "weapon", itemUuid: item.uuid, charKey, tier, isDoom,
@@ -98,11 +127,15 @@ export function showWeaponAttackDialog(actor, item, { validate = () => true } = 
 /** Stat-block attacks use their printed bonus with the same circumstance controls. */
 export function showStatBlockAttackDialog(actor, attack, { validate = () => true } = {}) {
   if (!attack) return;
+  const { circumstance: suggested, html: conditionHint } = getTargetConditionHints(
+    attack.system.range, game.user?.targets
+  );
   return new Dialog({
     title: `${actor.name}: ${attack.name}`,
     content: `<form class="crows-dialog-form">
+      ${conditionHint}
       <p>Attack bonus: ${escapeHTML(attack.system.bonus || "+0")}</p>
-      ${renderCircumstanceSelector()}
+      ${renderCircumstanceSelector(suggested)}
       <div class="form-group">
         <label for="attack-mod"><i class="fas fa-sliders-h"></i> Situational Modifier</label>
         <input type="number" id="attack-mod" value="0" />

@@ -1,6 +1,7 @@
 import { travelJournalHTML } from "../travel-journal.mjs";
 import { CrowsTravel } from "../travel.mjs";
 import { TRAVEL_PACES, TRAVEL_ROLES, TRAVEL_STEPS, roleWarnings, initialTravelState } from "../travel-state.mjs";
+import { TRAVEL_TASK_CONFIG, rollTravelTasks } from "../travel-tasks.mjs";
 
 const normalizeTableName = name => String(name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 export function findTravelReferenceTable(tables, name) {
@@ -121,6 +122,11 @@ export class CrowsTravelHelper extends FormApplication {
     return this.instance.render(true);
   }
 
+  static seedOnPageLoad() {
+    const state = { ...initialTravelState(), ...CrowsTravel.getState() };
+    this.seenSession = state.session;
+  }
+
   static sync() {
     const state = { ...initialTravelState(), ...CrowsTravel.getState() };
     const eligible = game.user.isGM || (state.roster ?? []).some(id => game.actors.get(id)?.isOwner);
@@ -162,6 +168,24 @@ export class CrowsTravelHelper extends FormApplication {
       canRecord: state.step === "roles" && (isGM || actor.isOwner),
       result: state.records[actor.id]?.result ?? "",
       notes: state.records[actor.id]?.notes ?? "",
+      taskKey: state.records[actor.id]?.task ?? "",
+      charKey: state.records[actor.id]?.char ?? "agility",
+      taskOptions: (() => {
+        const roleKey = state.roles[actor.id] || "";
+        const taskKey = state.records[actor.id]?.task ?? "";
+        if (!roleKey || !TRAVEL_TASK_CONFIG[roleKey]) return [];
+        return Object.entries(TRAVEL_TASK_CONFIG[roleKey].tasks).map(([id, t]) => ({ id, label: t.label, selected: taskKey === id }));
+      })(),
+      hasRiskyTask: (() => {
+        const roleKey = state.roles[actor.id] || "";
+        const taskKey = state.records[actor.id]?.task ?? "";
+        return Boolean(TRAVEL_TASK_CONFIG[roleKey]?.tasks[taskKey]?.risky);
+      })(),
+      charOptions: ["agility", "mind", "strength"].map(charId => ({
+        id: charId,
+        label: `${charId.charAt(0).toUpperCase() + charId.slice(1)} (${actor.system?.characteristics?.[charId] ?? 0})`,
+        selected: (state.records[actor.id]?.char ?? "agility") === charId
+      })),
       canAssign: Boolean(state.session && state.step === "roles" && (isGM || actor.isOwner)),
       role: label(state.roles[actor.id] || "Unassigned "),
       roleKey: state.roles[actor.id] || "",
@@ -336,6 +360,12 @@ export class CrowsTravelHelper extends FormApplication {
     html.find("[data-travel-role]").on("change", event => this.send({
       action: "role", actorId: event.currentTarget.dataset.travelRole, role: event.currentTarget.value
     }));
+    html.find(".travel-roll-tasks").on("click", async event => {
+      event.preventDefault();
+      if (this.busy || !game.user.isGM) return;
+      const state = { ...initialTravelState(), ...CrowsTravel.getState() };
+      await rollTravelTasks(state);
+    });
     html.find("[data-travel-actor]").on("click", event => {
       event.preventDefault();
       event.stopPropagation();
@@ -424,14 +454,22 @@ export class CrowsTravelHelper extends FormApplication {
 export function addTravelButton(app, html = app?.element) {
   const root = html?.querySelector ? html : html?.[0];
   if (!root?.querySelector || root.querySelector(".crows-open-travel")) return;
-  const button = (root.ownerDocument ?? document).createElement("button");
-  button.type = "button";
-  button.className = "crows-open-travel";
-  button.innerHTML = '<i class="fas fa-route"></i> Travel';
-  button.addEventListener("click", () => CrowsTravelHelper.show());
   const footer = root.matches?.(".directory-footer") ? root : root.querySelector(".directory-footer");
-  if (footer) footer.append(button);
-  else root.append(button);
+
+  const travelBtn = (root.ownerDocument ?? document).createElement("button");
+  travelBtn.type = "button";
+  travelBtn.className = "crows-open-travel";
+  travelBtn.innerHTML = '<i class="fas fa-route"></i> Travel';
+  travelBtn.addEventListener("click", () => CrowsTravelHelper.show());
+
+  const restBtn = (root.ownerDocument ?? document).createElement("button");
+  restBtn.type = "button";
+  restBtn.className = "crows-open-rest";
+  restBtn.innerHTML = '<i class="fas fa-campfire"></i> Rest';
+  restBtn.addEventListener("click", () => game.crows?.rest?.());
+
+  if (footer) { footer.append(travelBtn); footer.append(restBtn); }
+  else { root.append(travelBtn); root.append(restBtn); }
 }
 
 export function addTravelToDocumentDirectory(app, html) {

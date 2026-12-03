@@ -1,0 +1,88 @@
+<div class="ts-layout">
+  {{!-- Header bar --}}
+  <div class="ts-header">
+    <div class="ts-xp-bar">
+      <span class="ts-xp-label">Level {{level}}</span>
+      <span class="ts-xp-avail">{{availableXP}} XP available</span>
+      <span class="ts-xp-total">({{totalXP}} total · {{spentXP}} spent)</span>
+    </div>
+    <input class="ts-search" type="search" placeholder="Search traits…" value="{{search}}">
+  </div>
+
+  <div class="ts-body">
+    {{!-- Left: tree sidebar + trait list --}}
+    <div class="ts-left">
+      <div class="ts-trees">
+        {{#each trees}}
+        <button type="button" class="ts-tree-btn {{#if (eq key ../activeFilter)}}active{{/if}}" data-tree="{{key}}">{{label}}</button>
+        {{/each}}
+      </div>
+    </div>
+
+    <div class="ts-center">
+      {{#each traits}}
+      <div class="ts-trait-row status-{{status}} {{#if (eq id ../selected.id)}}selected{{/if}}" data-id="{{id}}">
+        <div class="ts-trait-name">
+          {{#if isOwned}}<i class="fas fa-check" style="color:#85e89d;margin-right:4px"></i>{{/if}}
+          {{name}}
+        </div>
+        <div class="ts-trait-meta">
+          <span class="ts-tree-tag">{{system.tree}}</span>
+          <span class="ts-tier-tag">{{system.tier}}</span>
+          <span class="ts-cost">{{system.cost}} XP</span>
+        </div>
+      </div>
+      {{else}}
+      <div class="ts-empty">No traits match your search.</div>
+      {{/each}}
+    </div>
+
+    {{!-- Right: preview --}}
+    <div class="ts-preview">
+      {{#if selected}}
+        <div class="ts-preview-name">{{selected.name}}</div>
+        <div class="ts-preview-sub">
+          {{selected.system.tree}} Tree &mdash; {{selected.system.tier}}
+          &mdash; <strong>{{selected.system.cost}} XP</strong>
+        </div>
+
+        {{#if selected.system.prerequisites}}
+        <div class="ts-prereq {{#unless selected.prereqOk}}ts-prereq-fail{{/unless}}">
+          <i class="fas {{#if selected.prereqOk}}fa-check-circle{{else}}fa-times-circle{{/if}}"></i>
+          Requires: {{selected.system.prerequisites}}
+        </div>
+        {{/if}}
+
+        <div class="ts-status-badge status-{{selected.status}}">
+          {{#if selected.isOwned}}✓ Owned{{/if}}
+          {{#if (eq selected.status "available")}}✓ Can Purchase{{/if}}
+          {{#if (eq selected.status "prereq")}}✗ Prerequisites Not Met{{/if}}
+          {{#if (eq selected.status "poor")}}✗ Not Enough XP{{/if}}
+        </div>
+
+        <div class="ts-desc">{{{selected.system.description}}}</div>
+
+        {{#unless selected.isOwned}}
+        <button type="button" class="ts-buy-btn"
+          {{#unless (eq selected.status "available")}}disabled{{/unless}}>
+          <i class="fas fa-coins"></i>
+          Buy for {{selected.system.cost}} XP
+        </button>
+        {{/unless}}
+      {{else}}
+        <p class="ts-hint">Select a trait to preview it.</p>
+        <div class="ts-legend">
+          <div><span class="ts-dot status-owned"></span> Owned</div>
+          <div><span class="ts-dot status-available"></span> Available</div>
+          <div><span class="ts-dot status-poor"></span> Can't Afford</div>
+          <div><span class="ts-dot status-prereq"></span> Locked (prereq)</div>
+        </div>
+      {{/if}}
+    </div>
+  </div>
+
+  <div class="ts-footer">
+    <span class="ts-count">{{traits.length}} trait{{#unless (eq traits.length 1)}}s{{/unless}} shown</span>
+    <span class="ts-hint-footer">Double-click a trait to open it &bull; XP spent is tracked automatically</span>
+  </div>
+</div>

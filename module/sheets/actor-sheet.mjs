@@ -7,7 +7,7 @@ import { showSpellcastDialog } from "../spellcasting.mjs";
 import { beltSlotGrants, beltCapacity, canStack, goldStack, restoreUsageDice } from "../inventory.mjs";
 import { createRollState, rollFlags, renderRollState } from "../chat-state.mjs";
 import { showWeaponAttackDialog } from "../attacks.mjs";
-import { rollPowerRoll } from "../power-roll.mjs";
+import { rollPowerRoll, weakenedPenalty } from "../power-roll.mjs";
 import { CrowsLoot } from "../loot.mjs";
 import { withPersistentScroll } from "./persistent-scroll.mjs";
 
@@ -34,6 +34,13 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     context.owner = this.actor.isOwner;
     context.editable = this.isEditable;
     context.enrichedBiography = await TextEditor.enrichHTML(this.actor.system.biography || "", {async: true});
+
+    // Active PT3 conditions for the header badge row
+    context.activeConditions = Array.from(this.actor.statuses ?? [])
+      .map(id => CONFIG.statusEffects?.find(e => e.id === id))
+      .filter(Boolean)
+      .map(e => ({ id: e.id, name: e.name, img: e.img, description: e.description ?? "" }));
+    context.hasActiveConditions = context.activeConditions.length > 0;
     
     const items = (context.items || []).map(item => {
       const document = this.actor.items.get(item._id);
@@ -283,14 +290,12 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
         const legacyVal = Number(legacySkills[item.key]) || 0;
         exp = { value: legacyVal, max: legacyVal };
       }
-      const val = exp ? Number(exp.value) || 0 : 0;
       const max = exp ? Number(exp.max) || 0 : 0;
       return {
         ...item,
-        value: val,
-        max: max,
-        hasUses: max > 0,
-        canSpend: val > 0
+        max,
+        isTrained: max >= 1,
+        hasUses: max >= 1  // keep for CSS class compat
       };
     });
 
@@ -344,6 +349,11 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     // Trait chat sharing
     html.find('.trait-post-chat').click(this._onPostTraitToChat.bind(this));
 
+    // Effort handlers (PT3 pool)
+    html.find('.effort-qty-plus').click(this._onEffortAdjust.bind(this, 1));
+    html.find('.effort-qty-minus').click(this._onEffortAdjust.bind(this, -1));
+    html.find('.effort-recover-all').click(this._onEffortRecoverAll.bind(this));
+
     // Miasma & Cruelty handlers
     html.find('.roll-miasma-test').click(this._onRollMiasmaTest.bind(this));
     html.find('.roll-miasma-effect').click(this._onRollMiasmaEffect.bind(this));
@@ -355,9 +365,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
 
     // Expertise handlers
     html.find('.expertise-spend').click(this._onSpendExpertise.bind(this));
-    html.find('.expertises-recover-all').click(this._onRecoverAllExpertises.bind(this));
-    html.find('.expertise-qty-plus').click(this._onExpertiseQtyAdjust.bind(this, 1));
-    html.find('.expertise-qty-minus').click(this._onExpertiseQtyAdjust.bind(this, -1));
+    html.find('.expertise-trained-check').change(this._onExpertiseTrainedChange.bind(this));
     
     if (!this.isEditable) return;
 
@@ -593,7 +601,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
             const flatMod = parseInt(html.find("#char-flat-mod").val(), 10) || 0;
 
             const { roll, total, tier: finalTier, isCrit, isDoom } =
-              await rollPowerRoll({ modifier: charBonus + flatMod, circumstance });
+              await rollPowerRoll({ modifier: charBonus + flatMod + weakenedPenalty(this.actor), circumstance, actor: this.actor, charKey });
 
             let tierTitle = `Tier ${finalTier}`;
             let tierClass = "failure";
@@ -652,7 +660,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     const cardHtml = `
       <div class="crows-roll-card expertise-spend-card">
         <div class="card-header">
-          <i class="fas fa-feather-alt"></i> Expertise Used: ${expMeta.label}
+          <i class="fas fa-feather-alt"></i> Expertise Applied: ${expMeta.label}
         </div>
         <div class="card-body">
           <div class="expertise-tier-bump">
@@ -660,7 +668,7 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
           </div>
           ${expMeta.hint ? `<div class="expertise-hint"><em>${expMeta.hint}</em></div>` : ''}
           <div class="expertise-remaining-badge">
-            Uses Remaining: <strong>${result.remaining} / ${result.max}</strong>
+            Effort Remaining: <strong>${result.remaining} / ${result.max}</strong>
           </div>
         </div>
       </div>
@@ -673,34 +681,28 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     });
   }
 
+  async _onExpertiseTrainedChange(event) {
+    event.preventDefault();
+    const key = event.currentTarget.dataset.expertise;
+    if (!key) return;
+    const trained = event.currentTarget.checked;
+    await this.actor.update({ [`system.expertises.${key}.max`]: trained ? 1 : 0 });
+  }
+
   async _onRecoverAllExpertises(event) {
+    // PT3: expertise uses removed; kept as stub to avoid errors if called
     event.preventDefault();
     new Dialog({
-      title: "Rest & Regain Expertises",
-      content: `<div class="crows-dialog-form"><p>Regain all uses for all trained Expertises? (Rest activity per Page 8)</p></div>`,
+      title: "Recover Effort",
+      content: `<div class="crows-dialog-form"><p>Recover all Effort for ${this.actor.name}?</p></div>`,
       buttons: {
         confirm: {
           icon: '<i class="fas fa-bed"></i>',
-          label: "Rest & Regain",
+          label: "Recover",
           callback: async () => {
-            await this.actor.recoverAllExpertises();
-            ui.notifications.info(`${this.actor.name} regained all expertise uses.`);
-            
-            const cardHtml = `
-              <div class="crows-roll-card rest-card">
-                <div class="card-header">
-                  <i class="fas fa-campgrounds"></i> Rest Completed
-                </div>
-                <div class="card-body">
-                  <p><strong>${this.actor.name}</strong> finished a rest and regained all uses of their trained Expertises!</p>
-                </div>
-              </div>
-            `;
-            await ChatMessage.create({
-              speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-              flavor: `Rest: Regained Expertises`,
-              content: cardHtml
-            });
+            const max = this.actor.system.effort?.max ?? 2;
+            await this.actor.update({ "system.effort.value": max });
+            ui.notifications.info(`${this.actor.name} recovered all Effort.`);
           }
         },
         cancel: {
@@ -711,19 +713,19 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
     }, { classes: ["crows", "dialog", "crows-dialog"] }).render(true);
   }
 
-  async _onExpertiseQtyAdjust(amount, event) {
+  async _onEffortAdjust(amount, event) {
     event.preventDefault();
     event.stopPropagation();
-    const key = event.currentTarget.dataset.expertise;
-    if (!key) return;
-    const exp = this.actor.system.expertises?.[key];
-    const currentVal = exp ? Number(exp.value) || 0 : 0;
-    const maxVal = exp ? Number(exp.max) || 0 : 0;
-    let newVal = currentVal + amount;
-    if (maxVal > 0) newVal = Math.clamp(newVal, 0, maxVal);
-    else newVal = Math.max(0, newVal);
+    const current = this.actor.system.effort?.value ?? 0;
+    const max = this.actor.system.effort?.max ?? 2;
+    const newVal = Math.clamp(current + amount, 0, max);
+    await this.actor.update({ "system.effort.value": newVal });
+  }
 
-    await this.actor.update({ [`system.expertises.${key}.value`]: newVal });
+  async _onEffortRecoverAll(event) {
+    event.preventDefault();
+    const max = this.actor.system.effort?.max ?? 2;
+    await this.actor.update({ "system.effort.value": max });
   }
 
   async _onCrueltyAdjust(amount, event) {
@@ -839,10 +841,10 @@ export class CrowsActorSheet extends withPersistentScroll(ActorSheet) {
           callback: async (html) => {
             const circumstance = html.find('input[name="circumstance"]:checked').val() || "standard";
             const modifier = parseInt(html.find('input[name="modifier"]').val(), 10) || 0;
-            const netMod = mindBonus - cruelty + modifier;
+            const netMod = mindBonus - cruelty + modifier + weakenedPenalty(this.actor);
 
             const { roll, total, tier, isCrit, isDoom } =
-              await rollPowerRoll({ modifier: netMod, circumstance });
+              await rollPowerRoll({ modifier: netMod, circumstance, actor: this.actor });
 
             let tierTitle = `Tier ${tier}`;
             let tierClass = "failure";

@@ -45,6 +45,7 @@
       <div class="village-cards">{{#each institutions}}<article class="village-card">
         <header><h3>{{displayName}}</h3><span class="village-badge">{{statusLabel}}</span></header>
         <p class="village-level">Level {{system.level}} / {{system.maxLevel}} <span>{{system.category}}</span></p>
+        {{#if nextLevel}}<p class="village-caption">Level {{nextLevel}}: {{nextLevelCost}} gc to advance</p>{{/if}}
         {{#if stewardName}}<p>Steward: {{stewardName}}</p>{{/if}}
         {{#if system.pendingLevel}}<p>Pending level {{system.pendingLevel}} · Cycle {{system.readyCycle}}</p>{{/if}}
         <div class="village-prose">{{{servicesHTML}}}</div><div class="village-prose">{{{descriptionHTML}}}</div>

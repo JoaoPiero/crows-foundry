@@ -1,0 +1,39 @@
+<div class="crows-doom-hud" id="crows-doom-hud">
+  <div class="doom-header">
+    <i class="fas fa-skull-crossbones"></i>
+    <span class="doom-label">DOOM</span>
+  </div>
+  <div class="doom-body">
+    {{#if isGM}}
+    <button type="button" class="doom-minus btn-stepper-mini" title="Spend 1 Doom">−</button>
+    {{/if}}
+    <span class="doom-value">{{value}}</span>
+    {{#if isGM}}
+    <button type="button" class="doom-plus btn-stepper-mini" title="Add 1 Doom">+</button>
+    {{/if}}
+  </div>
+  {{#if isGM}}
+  <div class="doom-footer">
+    <button type="button" class="doom-reset" title="Reset Doom to 0">Reset</button>
+  </div>
+  {{/if}}
+  {{#if isGM}}
+  <div class="doom-spend">
+    <button type="button" class="doom-spend-btn" title="Spend Doom for an effect">Spend ▾</button>
+    <div class="doom-spend-panel">
+      <div class="doom-spend-option" data-cost="1" data-reason="Monster Boost (+2 to roll)">
+        <i class="fas fa-dice-d10"></i> Monster Boost <span class="doom-cost">1</span>
+      </div>
+      <div class="doom-spend-option" data-cost="1" data-reason="Villain Action">
+        <i class="fas fa-crown"></i> Villain Action <span class="doom-cost">1</span>
+      </div>
+      <div class="doom-spend-option" data-cost="2" data-reason="Extra Monster Turn">
+        <i class="fas fa-skull"></i> Extra Monster Turn <span class="doom-cost">2</span>
+      </div>
+      <div class="doom-spend-option" data-cost="3" data-reason="Major Villain Action">
+        <i class="fas fa-bolt"></i> Major Villain Action <span class="doom-cost">3</span>
+      </div>
+    </div>
+  </div>
+  {{/if}}
+</div>
