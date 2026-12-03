@@ -318,6 +318,75 @@ Hooks.on("preCreateActor", (doc, data) => {
 // Set initial loot visibility and Ref-controlled contents access.
 Hooks.on("preCreateActor", (doc, data) => CrowsLoot.onPreCreateActor(doc, data));
 
+// Assign default icons to newly created items based on type and category.
+Hooks.on("preCreateItem", (doc, _data, _options, _userId) => {
+  const DEFAULT_ICONS = ["icons/svg/item-bag.svg", "icons/svg/mystery-man.svg"];
+  if (!DEFAULT_ICONS.includes(doc.img) && doc.img) return;
+
+  const SYS = "systems/fvtt-crows-system/icons";
+  const system = doc.system ?? {};
+  const name = (doc.name ?? "").toLowerCase();
+  let img = null;
+
+  if (doc.type === "equipment") {
+    if (system.isWeapon) {
+      const traits = system.traits ?? "";
+      if (/Bashing/i.test(traits))       img = `${SYS}/weapon-bashing.svg`;
+      else if (/Chopping/i.test(traits)) img = `${SYS}/weapon-chopping.svg`;
+      else if (/Slashing/i.test(traits)) img = `${SYS}/weapon-slashing.svg`;
+      else if (/Stabbing/i.test(traits)) img = `${SYS}/weapon-stabbing.svg`;
+      else if (/Bow/i.test(traits))      img = `${SYS}/weapon-bow.svg`;
+    } else if (system.isArmor) {
+      img = system.isShield ? `${SYS}/shield.svg` : `${SYS}/armor.svg`;
+    } else {
+      const category = system.category ?? "";
+      if (category === "consumable") {
+        if (name.includes("potion"))             img = `${SYS}/consumable-potion.svg`;
+        else if (name.includes("torch"))         img = `${SYS}/consumable-torch.svg`;
+        else if (name.includes("lantern"))       img = `${SYS}/consumable-lantern.svg`;
+        else if (name.includes("bomb"))          img = `${SYS}/consumable-bomb.svg`;
+        else if (name.includes("fire"))          img = `${SYS}/consumable-fire.svg`;
+        else if (name.includes("poison"))        img = `${SYS}/consumable-poison.svg`;
+        else if (name.includes("ration"))        img = `${SYS}/consumable-food.svg`;
+        else                                     img = `${SYS}/consumable-potion.svg`;
+      } else if (category === "gear") {
+        if (name.includes("rope"))                                   img = `${SYS}/gear-rope.svg`;
+        else if (name.includes("grappling"))                         img = `${SYS}/gear-hook.svg`;
+        else if (name.includes("lockpick"))                          img = `${SYS}/gear-lockpicks.svg`;
+        else if (name.includes("arrow") || name.includes("quiver"))  img = `${SYS}/gear-arrows.svg`;
+        else if (name.includes("bolt"))                              img = `${SYS}/gear-arrows.svg`;
+        else if (name.includes("spellbook"))                         img = `${SYS}/gear-spellbook.svg`;
+        else if (name.includes("backpack"))                          img = `${SYS}/gear-backpack.svg`;
+        else if (name.includes("campfire") || name.includes("camp")) img = `${SYS}/gear-campfire.svg`;
+        else if (name.includes("climbing"))                          img = `${SYS}/gear-climbing.svg`;
+        else if (name.includes("alchemist"))                         img = `${SYS}/gear-alchemist.svg`;
+        else if (name.includes("blacksmith"))                        img = `${SYS}/gear-blacksmith.svg`;
+        else if (name.includes("enchanting") || name.includes("enchant")) img = `${SYS}/gear-enchanting.svg`;
+        else if (name.includes("trap"))                              img = `${SYS}/gear-trap.svg`;
+        else if (name.includes("gold") || name.includes("coin") || name.includes("pouch")) img = `${SYS}/gear-gold.svg`;
+        else                                                         img = `${SYS}/gear-backpack.svg`;
+      }
+    }
+  } else if (doc.type === "attack") {
+    if (name.includes("claw") || name.includes("talon"))       img = `${SYS}/attack-claw.svg`;
+    else if (name.includes("bite"))                            img = `${SYS}/attack-bite.svg`;
+    else if (name.includes("fire"))                            img = `${SYS}/attack-fire.svg`;
+    else if (name.includes("poison"))                          img = `${SYS}/attack-poison.svg`;
+    else if (name.includes("web"))                             img = `${SYS}/attack-web.svg`;
+    else if (name.includes("gaze") || name.includes("eye"))    img = `${SYS}/attack-eye.svg`;
+    else if (name.includes("drain") || name.includes("life"))  img = `${SYS}/attack-drain.svg`;
+    else                                                       img = `${SYS}/attack-generic.svg`;
+  } else if (doc.type === "trait") {
+    img = `${SYS}/trait.svg`;
+  } else if (doc.type === "boon") {
+    img = `${SYS}/boon.svg`;
+  } else if (doc.type === "villageEntry") {
+    img = `${SYS}/village.svg`;
+  }
+
+  if (img) doc.updateSource({ img });
+});
+
 // Interactive Chat Handler: Apply Expertise Post-Roll
 Hooks.on("renderChatMessage", (message, html, data) => {
   CrowsChatActions.bind(message, html);
