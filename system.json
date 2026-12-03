@@ -2,7 +2,7 @@
   "id": "fvtt-crows-system",
   "title": "Crows: Fortune or Death",
   "description": "An unofficial Foundry system for the Crows public playtest. Import content from your own playtest PDFs with the companion Crows PDF Importer module; game content and artwork are not bundled.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "compatibility": {
     "minimum": 13,
     "verified": 13
@@ -19,7 +19,7 @@
   ],
   "url": "https://github.com/JoaoPiero/crows-foundry",
   "manifest": "https://raw.githubusercontent.com/JoaoPiero/crows-foundry/main/system.json",
-  "download": "https://github.com/JoaoPiero/crows-foundry/releases/download/v0.3.0/fvtt-crows-system.zip",
+  "download": "https://github.com/JoaoPiero/crows-foundry/releases/download/v0.3.1/fvtt-crows-system.zip",
   "bugs": "https://github.com/JoaoPiero/crows-foundry/issues",
   "readme": "README.md",
   "grid": {
